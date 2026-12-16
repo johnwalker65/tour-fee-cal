@@ -2,7 +2,7 @@
 
 Web app (PWA) toàn diện cho anh em chạy cung: lên lộ trình từng ngày, phân công đồ đoàn, chia cặp ngủ phòng qua đêm, lưu đội hình gọi nhanh, quản lý dự trù + quỹ chung và chia tiền tối ưu cuối chuyến. Hỗ trợ **sổ chung đồng bộ thời gian thực** qua Firebase Firestore và **chạy offline khi mất sóng trên đèo**.
 
-Bản chạy thật: https://rideledger.pages.dev/ (Cloudflare Pages). Source gốc là `index.html` + `sw.js` trong repo này; version hiện tại **v7.8.0**.
+Bản chạy thật: https://rideledger.pages.dev/ (Cloudflare Pages). Source gốc là `index.html` + `sw.js` trong repo này; version hiện tại **v7.8.1**.
 
 ## 5 Phân hệ chính
 
@@ -43,7 +43,7 @@ Bản chạy thật: https://rideledger.pages.dev/ (Cloudflare Pages). Source g�
 
 ## Gợi ý cài app ra màn hình chính (v7.7–v7.8)
 
-Mở link trên điện thoại (chưa cài) thì sau ~1,5s hiện sheet **Add to Home Screen / Later**. Bấm Later (hoặc X) thì 3 ngày sau mới hỏi lại; cài xong thì không hỏi nữa. Android/Chrome gọi prompt cài đặt gốc; iPhone hiện hướng dẫn Share → Add to Home Screen và copy sẵn mã hành trình; mở link trong Zalo/Messenger thì có nút mở bằng Chrome/Safari. Web không thể tự thêm icon mà không có người dùng bấm.
+Mở link trên điện thoại (chưa cài) thì sau ~1,5s hiện sheet **Add to Home Screen / Later**. Bấm Later (hoặc X) thì 1 tuần sau mới hỏi lại; cài xong thì không hỏi nữa. Android/Chrome gọi prompt cài đặt gốc; iPhone hiện hướng dẫn Share → Add to Home Screen và copy sẵn mã hành trình; mở link trong Zalo/Messenger thì có nút mở bằng Chrome/Safari. Web không thể tự thêm icon mà không có người dùng bấm.
 
 ## Logo
 

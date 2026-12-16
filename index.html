@@ -4085,7 +4085,7 @@ $('importFile').addEventListener('change', async e => {
 /* ---------- Install (PWA & Mobile Home Screen Prompt) ---------- */
 const INSTALL_SNOOZE_KEY = 'ride-ledger-install-snooze';
 const INSTALL_DONE_KEY = 'ride-ledger-installed';
-const INSTALL_SNOOZE_MS = 3 * 24 * 60 * 60 * 1000; // 3 days when user taps "Later"
+const INSTALL_SNOOZE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days when user taps "Later"
 let deferredPrompt = null;
 let installGuideMode = false;
 let installAutoTimer = null;
