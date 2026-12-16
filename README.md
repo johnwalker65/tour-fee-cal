@@ -2,8 +2,6 @@
 
 Web app (PWA) toàn diện cho anh em chạy cung: lên lộ trình từng ngày, phân công đồ đoàn, chia cặp ngủ phòng qua đêm, lưu đội hình gọi nhanh, quản lý dự trù + quỹ chung và chia tiền tối ưu cuối chuyến. Hỗ trợ **sổ chung đồng bộ thời gian thực** qua Firebase Firestore và **chạy offline khi mất sóng trên đèo**.
 
-Link chạy trực tiếp: https://johnwalker65.github.io/tour-fee-cal/
-
 ## 5 Phân hệ chính
 
 1. **Lộ trình:** Lên lịch chạy từng ngày (giờ, trạm xăng, đèo, quán ăn, homestay, số km), tự tính tổng km cả cung, tick các trạm đã chạy qua và bấm 1 chạm mở thẳng **Google Maps**.
@@ -47,13 +45,7 @@ Logo The Nomad Republic nằm ở `assets/the-nomad-republic.png`. Chạy `pytho
 
 ## Cập nhật code & luật bảo mật
 
-1. Tăng `VERSION` trong `sw.js` rồi đẩy lên GitHub:
-   ```powershell
-   git add -A
-   git commit -m "Cap nhat"
-   git push
-   ```
-2. Nếu sửa `firestore.rules`, triển khai lên Firebase:
+1. Nếu sửa `firestore.rules`, triển khai lên Firebase:
    ```powershell
    npx.cmd -y firebase-tools@latest deploy --only firestore:rules
    ```
