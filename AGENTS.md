@@ -11,7 +11,7 @@ App PWA 1 file (`index.html`, vanilla JS, không build) lên kế hoạch + chia
 ## Deploy & hạ tầng
 - Hosting: Cloudflare Pages, project `rideledger`, kết nối GitHub `johnwalker65/tour-fee-cal`, nhánh production `main`. **Push lên `main` là tự deploy** (không cần wrangler).
 - Build command: `mkdir -p dist && cp -r index.html sw.js manifest.webmanifest icons dist/`, output `dist`. Chỉ 4 thứ đó được đưa lên site; muốn thêm file/thư mục cho app thì phải thêm vào lệnh `cp`.
-- Link cũ GitHub Pages (`johnwalker65.github.io/tour-fee-cal`) phải để chết. Chủ repo đã bấm tắt (Settings → Pages) nhưng mỗi lần push lên `main` link cũ vẫn bị build lại và trả 200 (kiểm tra 16/12/2026), tức GitHub Pages chưa tắt thật hoặc bị bật lại. Việc cần làm: xác nhận Settings → Pages không còn "Your site is live", rồi kiểm tra `curl -I https://johnwalker65.github.io/tour-fee-cal/` ra 404 **sau một lần push**. Người dùng được nhắn xoá icon cũ rồi cài lại từ `rideledger.pages.dev`. Không dựng lại redirect, không bật lại GitHub Pages.
+- Link cũ GitHub Pages (`johnwalker65.github.io/tour-fee-cal`) đã tắt hẳn bằng Settings → Pages → Branch = **None** (Unpublish site một mình không đủ: cấu hình vẫn còn nên push là build lại). Kiểm tra 16/12/2026. Nếu `curl -I https://johnwalker65.github.io/tour-fee-cal/` ra 200 thì GitHub Pages đã bị bật lại, phải đặt lại Branch = None. Người dùng được nhắn xoá icon cũ rồi cài lại từ `rideledger.pages.dev`. Không dựng lại redirect, không bật lại GitHub Pages.
 - Firebase rules deploy tay: `npx.cmd -y firebase-tools@latest deploy --only firestore:rules` (không tự động).
 - Quyền chủ hành trình gắn với trình duyệt từng máy; mất thì lấy lại bằng khoá khôi phục (16 ký tự) trong **Mã hành trình**.
 
