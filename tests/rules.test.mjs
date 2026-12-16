@@ -1,0 +1,67 @@
+// Firestore security-rules tests. Run with: npm run test:rules (needs Java for the emulator).
+import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
+import { readFileSync } from 'node:fs';
+import { doc, setDoc, getDoc, getDocs, collection, deleteDoc, writeBatch } from 'firebase/firestore';
+
+const env = await initializeTestEnvironment({
+  projectId: 'demo-test',
+  firestore: { rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 8085 }
+});
+const T = 'ABCD2345';
+await env.withSecurityRulesDisabled(async c => {
+  await setDoc(doc(c.firestore(), 'trips', T), { name: 'Seed', created: 1, ownerUid: 'owner' });
+});
+const owner = env.authenticatedContext('owner').firestore();
+const bob = env.authenticatedContext('bob').firestore();
+const anon = env.unauthenticatedContext().firestore();
+let pass = 0, fail = 0;
+async function t(name, p) { try { await p; pass++; console.log('PASS', name); } catch (e) { fail++; console.log('FAIL', name, '-', String(e.message).split('\n')[0].slice(0,100)); } }
+const m = (extra={}) => ({ name: 'Tom', created: 1, role: '', bike: '', phone: '', fundPaid: 0, ...extra });
+const e = (extra={}) => ({ desc: 'Fuel', amount: 100000, payer: 'm1', cat: 'Fuel', split: ['m1','m2'], date: '2026-12-16', ts: 1, ...extra });
+const P = (db, ...p) => doc(db, 'trips', T, ...p);
+
+// members
+await t('member + by (string) allowed', assertSucceeds(setDoc(P(bob,'members','m1'), m({by:'bob'}))));
+await t('member without by allowed (old clients)', assertSucceeds(setDoc(P(bob,'members','m2'), m())));
+await t('member + by 128 chars allowed', assertSucceeds(setDoc(P(bob,'members','m3'), m({by:'x'.repeat(128)}))));
+await t('member + by 129 chars rejected', assertFails(setDoc(P(bob,'members','m4'), m({by:'x'.repeat(129)}))));
+await t('member + by number rejected', assertFails(setDoc(P(bob,'members','m5'), m({by:123}))));
+await t('member + unknown field rejected', assertFails(setDoc(P(bob,'members','m6'), m({evil:1}))));
+await t('non-owner cannot set crew role', assertFails(setDoc(P(bob,'members','m7'), m({role:'Lead'}))));
+await t('owner can set crew role', assertSucceeds(setDoc(P(owner,'members','m8'), m({role:'Lead', pos:1, by:'owner'}))));
+await t('non-owner cannot change existing role', assertFails(setDoc(P(bob,'members','m8'), m({role:'', by:'owner'}))));
+// expenses
+await t('expense + by allowed', assertSucceeds(setDoc(P(bob,'expenses','e1'), e({by:'bob'}))));
+await t('expense without by allowed', assertSucceeds(setDoc(P(bob,'expenses','e2'), e())));
+await t('expense + by 129 chars rejected', assertFails(setDoc(P(bob,'expenses','e3'), e({by:'x'.repeat(129)}))));
+await t('expense + by number rejected', assertFails(setDoc(P(bob,'expenses','e4'), e({by:5}))));
+await t('expense + unknown field rejected', assertFails(setDoc(P(bob,'expenses','e5'), e({evil:1}))));
+await t('expense amount 0 rejected', assertFails(setDoc(P(bob,'expenses','e6'), e({amount:0}))));
+await t('expense empty split rejected', assertFails(setDoc(P(bob,'expenses','e7'), e({split:[]}))));
+// route / permissions
+const stop = (x={}) => ({ day:1, time:'08:00', title:'Gas', place:'', km:10, kind:'fuel', note:'', done:false, created:1, ...x });
+await t('owner can add stop', assertSucceeds(setDoc(P(owner,'stops','s1'), stop())));
+await t('non-owner cannot add stop', assertFails(setDoc(P(bob,'stops','s2'), stop())));
+await t('non-owner can add adhoc stop', assertSucceeds(setDoc(P(bob,'stops','s3'), stop({adhoc:true,by:'Tom'}))));
+await t('non-owner can toggle done', assertSucceeds(setDoc(P(bob,'stops','s1'), stop({done:true}))));
+await t('non-owner cannot delete stop', assertFails(deleteDoc(P(bob,'stops','s1'))));
+await t('owner can set day departure', assertSucceeds(setDoc(P(owner,'days','1'), {day:1,start:'07:00',by:'owner'})));
+await t('non-owner cannot set day departure', assertFails(setDoc(P(bob,'days','2'), {day:2,start:'07:00'})));
+// trip / enumeration / secrets
+await t('read trip by code', assertSucceeds(getDoc(doc(bob,'trips',T))));
+await t('list trips rejected', assertFails(getDocs(collection(bob,'trips'))));
+await t('invalid trip id rejected', assertFails(getDoc(doc(bob,'trips','abc'))));
+await t('recovery key unreadable', assertFails(getDoc(P(owner,'recovery','current'))));
+await t('owner can store recovery key', assertSucceeds(setDoc(P(owner,'recovery','current'), {key:'ABCDEFGH23456789'})));
+await t('bad-format recovery key rejected', assertFails(setDoc(P(owner,'recovery','current'), {key:'short'})));
+await t('non-owner cannot write recovery key', assertFails(setDoc(P(bob,'recovery','current'), {key:'ABCDEFGH23456789'})));
+await t('new device with WRONG key cannot take over', (async()=>{ const b=writeBatch(bob); b.set(P(bob,'takeovers','bob'),{key:'ZZZZZZZZ22222222'}); b.set(doc(bob,'trips',T),{ownerUid:'bob'},{merge:true}); await assertFails(b.commit()); })());
+await t('new device with RIGHT key takes over', (async()=>{ const b=writeBatch(bob); b.set(P(bob,'takeovers','bob'),{key:'ABCDEFGH23456789'}); b.set(doc(bob,'trips',T),{ownerUid:'bob'},{merge:true}); await assertSucceeds(b.commit()); })());
+await t('unauthenticated cannot claim ownership', assertFails(setDoc(doc(anon,'trips',T), {name:'X',created:1,ownerUid:'anon'}, {merge:true})));
+await t('trip with extra field rejected', assertFails(setDoc(doc(bob,'trips','ZZZZ2345'), {name:'N',created:1,evil:1})));
+await t('new trip created with owner (batch)', (async()=>{ const b=writeBatch(bob); b.set(doc(bob,'trips','NEWT2345'),{name:'N',created:1,ownerUid:'bob'}); b.set(doc(bob,'trips','NEWT2345','members','a'), m({by:'bob'})); b.set(doc(bob,'trips','NEWT2345','expenses','b'), e({by:'bob'})); await assertSucceeds(b.commit()); })());
+await t('unknown top-level collection rejected', assertFails(setDoc(doc(bob,'secrets','x'),{a:1})));
+
+console.log(`\n${pass} passed, ${fail} failed`);
+await env.cleanup();
+process.exit(fail ? 1 : 0);
