@@ -95,7 +95,7 @@ service cloud.firestore {
     // Strict schema validator for /trips/{tripId}/members/{memberId} (create and update).
     function isValidMember(data) {
       return data.keys().hasAll(['name', 'created'])
-        && data.keys().hasOnly(['name', 'created', 'role', 'bike', 'phone', 'fundPaid', 'pillionOf', 'pos'])
+        && data.keys().hasOnly(['name', 'created', 'role', 'bike', 'phone', 'fundPaid', 'pillionOf', 'pos', 'by'])
         && data.name is string
         && data.name.size() >= 1
         && data.name.size() <= 60
@@ -104,6 +104,7 @@ service cloud.firestore {
         && (!('bike' in data) || (data.bike is string && data.bike.size() <= 80))
         && (!('phone' in data) || (data.phone is string && data.phone.size() <= 24))
         && (!('pillionOf' in data) || (data.pillionOf is string && data.pillionOf.size() <= 40))
+        && (!('by' in data) || (data.by is string && data.by.size() <= 128))
         && (!('pos' in data) || ((data.pos is int || data.pos is float) && data.pos >= 1 && data.pos <= 999))
         && (!('fundPaid' in data) || (
           (data.fundPaid is int || data.fundPaid is float)
@@ -115,7 +116,7 @@ service cloud.firestore {
     // Strict schema validator for /trips/{tripId}/expenses/{expenseId} (create and update).
     function isValidExpense(data) {
       return data.keys().hasAll(['desc', 'amount', 'payer', 'cat', 'split', 'date', 'ts'])
-        && data.keys().hasOnly(['desc', 'amount', 'payer', 'cat', 'split', 'date', 'ts'])
+        && data.keys().hasOnly(['desc', 'amount', 'payer', 'cat', 'split', 'date', 'ts', 'by'])
         && data.desc is string
         && data.desc.size() >= 1
         && data.desc.size() <= 200
@@ -128,6 +129,7 @@ service cloud.firestore {
         && data.cat is string
         && data.cat.size() >= 1
         && data.cat.size() <= 40
+        && (!('by' in data) || (data.by is string && data.by.size() <= 128))
         && data.split is list
         && data.split.size() >= 1
         && data.split.size() <= 60
