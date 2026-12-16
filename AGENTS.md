@@ -11,7 +11,7 @@ App PWA 1 file (`index.html`, vanilla JS, không build) lên kế hoạch + chia
 ## Deploy & hạ tầng
 - Hosting: Cloudflare Pages, project `rideledger`, kết nối GitHub `johnwalker65/tour-fee-cal`, nhánh production `main`. **Push lên `main` là tự deploy** (không cần wrangler).
 - Build command: `mkdir -p dist && cp -r index.html sw.js manifest.webmanifest icons dist/`, output `dist`. Chỉ 4 thứ đó được đưa lên site; muốn thêm file/thư mục cho app thì phải thêm vào lệnh `cp`.
-- Link cũ GitHub Pages (`johnwalker65.github.io/tour-fee-cal`) đã **tắt hẳn** (Settings → Pages đã Unpublish) và cố ý để chết. Người dùng được nhắn xoá icon cũ rồi cài lại từ `rideledger.pages.dev`. Không dựng lại redirect, không bật lại GitHub Pages.
+- Link cũ GitHub Pages (`johnwalker65.github.io/tour-fee-cal`) phải **tắt hẳn** (Settings → Pages → Unpublish site) và cố ý để chết. Lưu ý: ngày 16/12 sau khi chủ repo tắt, link vẫn bị build lại sau lần push kế tiếp, tức GitHub Pages chưa tắt thật. Kiểm tra lại bằng `curl -I https://johnwalker65.github.io/tour-fee-cal/` (phải ra 404). Người dùng được nhắn xoá icon cũ rồi cài lại từ `rideledger.pages.dev`. Không dựng lại redirect, không bật lại GitHub Pages.
 - Firebase rules deploy tay: `npx.cmd -y firebase-tools@latest deploy --only firestore:rules` (không tự động).
 - Quyền chủ hành trình gắn với trình duyệt từng máy; mất thì lấy lại bằng khoá khôi phục (16 ký tự) trong **Mã hành trình**.
 
