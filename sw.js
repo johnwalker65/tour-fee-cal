@@ -1,5 +1,5 @@
 // Chốt Cung - service worker: lưu app, font và Firebase SDK để chạy offline trên đèo.
-const VERSION = 'v7.8.1';
+const VERSION = 'v7.9.0';
 const SHELL = `shell-${VERSION}`;
 const RUNTIME = 'runtime-v4';
 const ASSETS = [
@@ -50,4 +50,35 @@ self.addEventListener('fetch', e => {
   }
 
   e.respondWith(caches.match(req).then(hit => hit || fetch(req)));
+});
+
+// ---- Web Push: crew alerts when the app is closed ----
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) {}
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({type: 'window', includeUncontrolled: true});
+    const ios = /iphone|ipad|ipod/i.test(self.navigator.userAgent || '');
+    // App is open on screen: its own banner already shows this. iOS insists every push is shown.
+    if (!ios && wins.some(w => w.visibilityState === 'visible')) return;
+    await self.registration.showNotification(d.title || 'Ride Ledger', {
+      body: d.body || '',
+      icon: 'icons/icon-192.png',
+      badge: 'icons/icon-192.png',
+      tag: d.tag || 'ride-ledger',
+      renotify: true,
+      data: {url: d.url || './'}
+    });
+  })());
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({type: 'window', includeUncontrolled: true});
+    const open = wins.find(w => new URL(w.url).origin === new URL(url).origin);
+    if (open) { try { await open.focus(); return; } catch (_) {} }
+    await self.clients.openWindow(url);
+  })());
 });

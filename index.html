@@ -1364,6 +1364,14 @@ const VI = {
 "Unplanned": "Phát sinh",
 "Unplanned stop": "Điểm phát sinh",
 "Turn on crew alerts": "Bật thông báo đoàn",
+"Turn off crew alerts": "Tắt thông báo đoàn",
+"Crew alerts are off": "Đã tắt thông báo đoàn",
+"Could not turn on crew alerts": "Không bật được thông báo đoàn",
+"This browser does not support crew alerts": "Trình duyệt này không hỗ trợ thông báo đoàn",
+"On iPhone, add the app to your Home Screen first, then turn on crew alerts": "Trên iPhone, hãy thêm app vào Màn hình chính trước, rồi mới bật thông báo đoàn",
+"To get crew alerts on iPhone, add the app to your Home Screen first.": "Muốn nhận thông báo đoàn trên iPhone, hãy thêm app vào Màn hình chính trước.",
+"🚧 Unplanned stop: {0}": "🚧 Điểm phát sinh: {0}",
+"💸 New expense: {0}": "💸 Khoản chi mới: {0}",
 "Everyone using this shared log gets an alert in the app.": "Mọi người đang dùng nhật ký chung sẽ nhận thông báo trong app.",
 "This trip has no shared log yet, so only the group chat message reaches the crew.": "Hành trình này chưa có nhật ký chung nên chỉ tin nhắn vào nhóm chat mới đến được cả đoàn.",
 "Nobody selected": "Chưa chọn",
@@ -2085,6 +2093,7 @@ function attachSync(code) {
   stopSync();
   activeSyncCode = code;
   updateSyncPill();
+  syncPushSub(code);
 
   const tripRef = fb.doc(fb.db, 'trips', code);
   unsubs.push(fb.onSnapshot(tripRef, {includeMetadataChanges: true}, snap => {
@@ -2212,12 +2221,110 @@ function checkDayAlerts(snap, code) {
   showCrewAlert(fresh.map(d => { const x = d.data(); return {id: idOf(d), kind: 'depart', day: x.day, start: x.start, by: x.by, title: L('Day {0} departure: {1}', x.day, x.start)}; }));
 }
 function pushNotify(title, body) {
+  if (typeof PUSH !== 'undefined' && PUSH.on) return; // the server push delivers it
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   const opts = {body, icon: 'icons/icon-192.png', tag: 'unplanned-stop'};
   const fallback = () => { try { new Notification(title, opts); } catch {} };
   if (navigator.serviceWorker?.getRegistration) {
     navigator.serviceWorker.getRegistration().then(r => r ? r.showNotification(title, opts) : fallback()).catch(fallback);
   } else fallback();
+}
+/* ---------- Web Push: crew alerts even when the app is closed ---------- */
+const PUSH_OPT_KEY = 'ride-ledger-push';
+const PUSH = {on: false, server: null}; // server: does /api/vapid answer (push set up on Cloudflare)?
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && location.protocol === 'https:';
+const pushNeedsInstall = () => {
+  const ua = navigator.userAgent || '';
+  const ios = /iphone|ipad|ipod/i.test(ua) || (navigator.maxTouchPoints > 1 && /macintosh/i.test(ua));
+  return ios && !(matchMedia('(display-mode: standalone)').matches || navigator.standalone === true);
+};
+const pushOptedIn = () => { try { return localStorage.getItem(PUSH_OPT_KEY) === '1'; } catch { return false; } };
+const pushSetOpt = v => { try { v ? localStorage.setItem(PUSH_OPT_KEY, '1') : localStorage.removeItem(PUSH_OPT_KEY); } catch {} };
+const pushKeyBytes = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+const pushReg = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('sw')), 5000))]);
+async function pushPost(path, body) {
+  const r = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  if (!r.ok) throw new Error(path + ' ' + r.status);
+}
+/* Tell the server this device wants this trip's alerts. Also refreshes the 90-day expiry and the language. */
+async function syncPushSub(code) {
+  if (!code || !pushSupported() || !pushOptedIn() || Notification.permission !== 'granted') return;
+  try {
+    const sub = await (await pushReg()).pushManager.getSubscription();
+    if (sub) await pushPost('/api/subscribe', {code, uid: myUid() || '', lang, sub: sub.toJSON()});
+  } catch {}
+}
+async function refreshPushState() {
+  if (!pushSupported()) return;
+  try {
+    const was = PUSH.server;
+    try { const r = await fetch('/api/vapid'); PUSH.server = r.ok && !!(await r.json()).key; } catch { PUSH.server = false; }
+    if (was !== PUSH.server) render(true);
+    const sub = await (await pushReg()).pushManager.getSubscription();
+    const on = !!sub && pushOptedIn() && Notification.permission === 'granted';
+    const changed = on !== PUSH.on;
+    PUSH.on = on;
+    if (on) syncPushSub(trip().code);
+    if (changed) render(true);
+  } catch {}
+}
+async function enablePush() {
+  if (!pushSupported()) { toast(pushNeedsInstall() ? 'On iPhone, add the app to your Home Screen first, then turn on crew alerts' : 'This browser does not support crew alerts'); return false; }
+  const t = trip();
+  if (!t.code) return false;
+  try {
+    const perm = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
+    if (perm !== 'granted') { toast('Crew alerts are blocked in your browser settings'); render(true); return false; }
+    const res = await fetch('/api/vapid');
+    if (!res.ok) throw new Error('vapid');
+    const keyBytes = pushKeyBytes((await res.json()).key);
+    const reg = await pushReg();
+    let sub = await reg.pushManager.getSubscription();
+    if (sub && sub.options.applicationServerKey) {
+      const cur = new Uint8Array(sub.options.applicationServerKey);
+      if (cur.length !== keyBytes.length || cur.some((b, i) => b !== keyBytes[i])) { await sub.unsubscribe(); sub = null; }
+    }
+    if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: keyBytes});
+    await pushPost('/api/subscribe', {code: t.code, uid: myUid() || '', lang, sub: sub.toJSON()});
+    pushSetOpt(true);
+    PUSH.on = true;
+    toast('Crew alerts are on'); render(true);
+    return true;
+  } catch { toast('Could not turn on crew alerts'); render(true); return false; }
+}
+async function disablePush() {
+  pushSetOpt(false);
+  PUSH.on = false;
+  try {
+    const sub = await (await pushReg()).pushManager.getSubscription();
+    if (sub) {
+      const codes = [...new Set((state.trips || []).map(x => x.code).filter(Boolean))];
+      await Promise.all(codes.map(code => pushPost('/api/unsubscribe', {code, endpoint: sub.endpoint}).catch(() => {})));
+      await sub.unsubscribe();
+    }
+  } catch {}
+  toast('Crew alerts are off'); render(true);
+}
+function pushControlHtml(t) {
+  if (!t.code) return '';
+  if (!pushSupported()) return pushNeedsInstall() ? `<div class="hint">🔔 ${L('To get crew alerts on iPhone, add the app to your Home Screen first.')}</div>` : '';
+  if (PUSH.server === false && !PUSH.on) return '';
+  if (PUSH.on) return `<button class="btn sm ghost" id="alertOffBtn">🔕 ${L('Turn off crew alerts')}</button>`;
+  if (Notification.permission === 'denied') return '';
+  return `<button class="btn sm ghost" id="alertPermBtn">🔔 ${L('Turn on crew alerts')}</button>`;
+}
+/* Build a message in both languages; each subscribed device gets the one it uses. */
+function bi(fn) {
+  const cur = lang;
+  try { lang = 'en'; const en = fn(); lang = 'vi'; const vi = fn(); return {en, vi}; } finally { lang = cur; }
+}
+function sendPush(code, tag, build) {
+  if (!code || !navigator.onLine) return;
+  try {
+    const m = bi(build);
+    fetch('/api/notify', {method: 'POST', headers: {'Content-Type': 'application/json'}, keepalive: true,
+      body: JSON.stringify({code, from: myUid() || '', tag, en: m.en, vi: m.vi})}).catch(() => {});
+  } catch {}
 }
 $('crewAlert').addEventListener('click', e => {
   const b = e.target.closest('[data-ca]');
@@ -2533,7 +2640,7 @@ function renderRouteView(t, totalKm, doneStops) {
       <div class="route-actions">
         ${t.code ? '' : `<button class="btn sm" id="openSyncBtn">🔗 ${L('Create trip code')}</button>`}
         <button class="btn sm" id="adhocStopBtn">🚧 ${L('Unplanned stop')}</button>
-        ${t.code && 'Notification' in window && Notification.permission === 'default' ? `<button class="btn sm ghost" id="alertPermBtn">🔔 ${L('Turn on crew alerts')}</button>` : ''}
+        ${pushControlHtml(t)}
       </div>
       ${t.code && !canEditRoute(t) ? `<div class="viewer-note">🔒 <span>${L('View only. The owner decides who can edit the route.')}</span></div>` : ''}
     </div>`;
@@ -3198,7 +3305,11 @@ $('stopForm').addEventListener('submit', ev => {
   toast(isNewAdhoc ? 'Unplanned stop added, crew alerted' : editingStopId ? 'Route updated' : 'Added to the route');
   if (fb && t.code && obj) fb.setDoc(fb.doc(fb.db, 'trips', t.code, 'stops', obj.id), cleanStopDoc(obj));
   if (isNewAdhoc) {
-    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(() => render(true)).catch(() => {});
+    if ('Notification' in window && Notification.permission === 'default') (pushSupported() && t.code ? enablePush() : Notification.requestPermission()).then(() => render(true)).catch(() => {});
+    sendPush(t.code, 'stop-' + obj.id, () => ({
+      title: L('🚧 Unplanned stop: {0}', obj.title),
+      body: [obj.by ? L('Added by {0}', obj.by) : '', obj.place || '', t.name].filter(Boolean).join(' · ')
+    }));
     if ($('stopShare').checked) shareText(adhocMessage(t, obj));
   }
 });
@@ -3241,6 +3352,10 @@ $('dayForm').addEventListener('submit', ev => {
     const ref = fb.doc(fb.db, 'trips', t.code, 'days', String(day));
     if (obj) fb.setDoc(ref, cleanDayDoc(obj)); else fb.deleteDoc(ref);
   }
+  if (notify && t.code) sendPush(t.code, 'day-' + day + '-' + obj.notifyAt, () => ({
+    title: L('⏰ Day {0} departure: {1}', day, start),
+    body: [routeDayTitle(t.startDate, day), me ? L('Set by {0}', me) : '', t.name].filter(Boolean).join(' · ')
+  }));
   if (notify && $('dayShare').checked) shareText(departMessage(t, day, start));
 });
 function departMessage(t, day, start) {
@@ -3393,6 +3508,7 @@ $('meForm').addEventListener('submit', async ev => {
     render(true);
     toast(L('You joined the trip. Now {0}', crewCountText(t)));
     await batch.commit();
+    if (!existing) sendPush(t.code, 'join-' + me, () => ({title: '👋 ' + L('{0} joined the trip', who), body: [crewCountText(t), t.name].join(' · ')}));
   } catch { whoBusy = ''; toast('Could not join the trip'); }
 });
 $('meLater').addEventListener('click', () => {
@@ -3713,6 +3829,10 @@ $('expForm').addEventListener('submit', ev => {
   localStorage.setItem(KEY + ':lastPayer', payer);
   $('expSheet').close(); render(true); toast(editingId ? 'Changes saved' : 'Expense saved');
   if (fb && t.code && expObj) fb.setDoc(fb.doc(fb.db, 'trips', t.code, 'expenses', expObj.id), cleanExpenseDoc(expObj));
+  if (!editingId && t.code && expObj) sendPush(t.code, 'exp-' + expObj.id, () => ({
+    title: L('💸 New expense: {0}', fmt(expObj.amount)),
+    body: [expObj.desc, L('{0} paid', nameOf(expObj.payer, t)), t.name].filter(Boolean).join(' · ')
+  }));
 });
 $('expDelete').addEventListener('click', () => {
   const t = trip(), delId = editingId;
@@ -3747,8 +3867,10 @@ document.addEventListener('click', async e => {
   else if (el.id === 'adhocStopBtn') openStopSheet(null, true);
   else if (el.id === 'openSyncBtn') { renderSyncSheet(); $('syncSheet').showModal(); }
   else if (el.id === 'alertPermBtn') {
-    Notification.requestPermission().then(p => { toast(p === 'granted' ? 'Crew alerts are on' : 'Crew alerts are blocked in your browser settings'); render(true); }).catch(() => {});
+    if (pushSupported() && t.code) enablePush();
+    else Notification.requestPermission().then(p => { toast(p === 'granted' ? 'Crew alerts are on' : 'Crew alerts are blocked in your browser settings'); render(true); }).catch(() => {});
   }
+  else if (el.id === 'alertOffBtn') disablePush();
   else if (el.dataset.editStop) { if (canEditRoute(t)) openStopSheet(el.dataset.editStop); else toast(NO_EDIT_MSG); }
   else if (el.dataset.dayStart) openDaySheet(+el.dataset.dayStart);
   else if (el.dataset.lineupUp) moveLineup(el.dataset.lineupUp, -1);
@@ -4482,6 +4604,7 @@ function setLang(next) {
   try { localStorage.setItem(LANG_KEY, lang); } catch {}
   applyStaticLang();
   render(true);
+  syncPushSub(trip().code);
   if ($('syncSheet').open) renderSyncSheet();
   if ($('installSheet').open) renderInstallSheet();
 }
@@ -4508,7 +4631,7 @@ $('welcomeJoin').addEventListener('submit', e => {
 });
 
 applyStaticLang();
-render(); go(trip().stops.length ? 'route' : 'expenses'); initFirebase();
+render(); go(trip().stops.length ? 'route' : 'expenses'); initFirebase(); refreshPushState();
 </script>
 </body>
 </html>
