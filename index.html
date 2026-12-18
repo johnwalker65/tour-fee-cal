@@ -797,7 +797,7 @@
   .install-step svg{width:22px;height:22px;color:var(--forest);flex:0 0 auto}
 
   /* ===== v7.10 seasonal decoration: html[data-season="xmas|ny|tet"] ===== */
-  .season-garland,.season-chip,.season-strip{display:none}
+  .season-garland{display:none}
   html[data-season] .season-garland{display:block;position:absolute;left:0;right:0;top:0;height:16px;pointer-events:none;overflow:hidden}
   #welcome > .season-garland{position:absolute;z-index:2}
   .season-garland::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:rgba(0,0,0,.3)}
@@ -806,8 +806,6 @@
   .season-garland b:nth-child(2){background-image:radial-gradient(circle at 6px 9px,var(--g2) 0 4px,transparent 4.8px);background-position:24px 0;filter:drop-shadow(0 0 3px var(--g2));animation-delay:-.6s}
   .season-garland b:nth-child(3){background-image:radial-gradient(circle at 6px 9px,var(--g3) 0 4px,transparent 4.8px);background-position:48px 0;filter:drop-shadow(0 0 3px var(--g3));animation-delay:-1.2s}
   @keyframes sTwinkle{0%,100%{opacity:.4}50%{opacity:1}}
-  html[data-season] .season-chip{display:inline-flex;align-items:center;justify-content:center;padding:6px 15px;border-radius:999px;font-weight:700;font-size:14px;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.18)}
-  html[data-season] .season-strip{display:block;margin:0 0 12px;padding:6px 12px;border-radius:12px;text-align:center;font-size:13px;font-weight:700;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.14)}
   #seasonFx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:60}
   #seasonFx i{position:absolute;top:-30px;font-style:normal;line-height:1;opacity:.9;user-select:none;animation:sFall linear infinite;will-change:transform}
   #seasonFx i.c{border-radius:2px}
@@ -827,7 +825,6 @@
   html[data-season="xmas"] .ring::before{background:#184D38}
   html[data-season="xmas"] nav.tabs{background:rgba(14,46,34,.96);box-shadow:0 14px 34px rgba(14,46,34,.45)}
   html[data-season="xmas"] nav.tabs button[aria-current="page"],html[data-season="xmas"] .gauge-cell.primary,html[data-season="xmas"] .fab{background:linear-gradient(135deg,#E5484D,#B3262E);box-shadow:0 8px 18px rgba(179,38,46,.4)}
-  html[data-season="xmas"] .season-chip,html[data-season="xmas"] .season-strip{background:linear-gradient(135deg,#1E6B49,#B3262E)}
   /* New Year 2027: midnight + gold */
   html[data-season="ny"]{--g1:#FFD66B;--g2:#FFFFFF;--g3:#C9A0FF;--sgrad:linear-gradient(135deg,#23245E,#7A5AC8)}
   html[data-season="ny"] header{background:radial-gradient(420px 200px at 85% 120%,rgba(255,214,107,.55),transparent 62%),linear-gradient(165deg,#0B1030 0%,#23245E 55%,#6B4FBF 100%);box-shadow:0 12px 28px rgba(11,16,48,.4)}
@@ -835,7 +832,6 @@
   html[data-season="ny"] .ring::before{background:#1E2056}
   html[data-season="ny"] nav.tabs{background:rgba(11,16,48,.96)}
   html[data-season="ny"] nav.tabs button[aria-current="page"],html[data-season="ny"] .gauge-cell.primary,html[data-season="ny"] .fab{background:linear-gradient(135deg,#F7B733,#D9770A);box-shadow:0 8px 18px rgba(217,119,10,.42)}
-  html[data-season="ny"] .season-chip,html[data-season="ny"] .season-strip{background:linear-gradient(135deg,#23245E,#7A5AC8)}
   /* Tet: red + gold */
   html[data-season="tet"]{--g1:#FFD25A;--g2:#FF5A4D;--g3:#FFB02E;--sgrad:linear-gradient(135deg,#B3161B,#F08A24)}
   html[data-season="tet"] body{background-image:radial-gradient(640px 320px at 100% 0,rgba(255,194,26,.18),transparent 62%),radial-gradient(560px 300px at 0 18%,rgba(196,22,28,.10),transparent 64%)}
@@ -844,7 +840,6 @@
   html[data-season="tet"] .ring::before{background:#8F1219}
   html[data-season="tet"] nav.tabs{background:rgba(84,10,16,.96);box-shadow:0 14px 34px rgba(84,10,16,.45)}
   html[data-season="tet"] nav.tabs button[aria-current="page"],html[data-season="tet"] .gauge-cell.primary,html[data-season="tet"] .fab{background:linear-gradient(135deg,#F7B733,#D9770A);box-shadow:0 8px 18px rgba(217,119,10,.42)}
-  html[data-season="tet"] .season-chip,html[data-season="tet"] .season-strip{background:linear-gradient(135deg,#B3161B,#E8760C)}
   @media (prefers-reduced-motion:reduce){.season-garland b{animation:none;opacity:.85}#seasonFx{display:none}}
 </style>
 </head>
@@ -4627,13 +4622,12 @@ document.addEventListener('click', e => { if (e.target.closest('#importKmlBtn'))
 /* ---------- Language switch (EN / VI) ---------- */
 const STATIC_SKIP = '#tripTitle,#syncLabel,#gaugeRouteLbl,#gaugeRouteVal,#gaugeTotalLbl,#gaugeTotal,#gaugePerLbl,#gaugePer,#amountPreview,#deleteTripBtn,' +
   '#daySheetTitle,#dayHint,#stopSheetTitle,#stopSave,#expSheetTitle,#expSave,#roomSheetTitle,#syncBody,#tripList,#memberList,#catPills,#payerPills,#splitPills,' +
-  '#importSummary,#welcomeTitle,#meSheetTitle,#joinName,#joinCounts,#mePills,#meSeat,#meJoinBtn,#meLater,#stopKindPills,#memRolePills,#memRoleHint,#roomMemberPills,#memSeatPills,#memSeatHint,#memberSeat,#langBtn,#fab,#toast,#installSheetTitle,#installBody,#seasonChip';
+  '#importSummary,#welcomeTitle,#meSheetTitle,#joinName,#joinCounts,#mePills,#meSeat,#meJoinBtn,#meLater,#stopKindPills,#memRolePills,#memRoleHint,#roomMemberPills,#memSeatPills,#memSeatHint,#memberSeat,#langBtn,#fab,#toast,#installSheetTitle,#installBody';
 function applyStaticLang() {
   document.documentElement.lang = lang;
   document.title = L('Ride Ledger - Biker Trip Planner & Expense Splitter');
   $('langBtn').innerHTML = lang === 'vi' ? 'EN / <b>VI</b>' : '<b>EN</b> / VI';
   $('langBtn').setAttribute('aria-label', L('Switch language'));
-  if (typeof refreshSeasonText === 'function') refreshSeasonText();
   document.querySelectorAll('header, nav.tabs, dialog.sheet, #view-members, #welcome').forEach(root => {
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     let node;
@@ -4723,11 +4717,6 @@ function seasonText() {
   if (s.id === 'ny') return s.toNy > 1 ? L('🎆 {0} days until {1}', s.toNy, s.nyYear) : s.toNy === 1 ? L("🎆 New Year's Eve tonight!") : L('🎆 Happy New Year {0}!', s.nyYear);
   return s.toTet > 1 ? L('🧧 {0} days until Tết', s.toTet) : s.toTet === 1 ? L('🧧 Tết is tomorrow!') : L('🧧 Happy Lunar New Year – Year of the Goat {0}!', s.tetYear);
 }
-function refreshSeasonText() {
-  if (!SEASON) return;
-  const t = seasonText();
-  document.querySelectorAll('.season-chip,.season-strip').forEach(el => { el.textContent = t; });
-}
 function applySeason() {
   if (!SEASON) return;
   document.documentElement.dataset.season = SEASON.id;
@@ -4735,11 +4724,6 @@ function applySeason() {
   const garland = () => { const g = document.createElement('div'); g.className = 'season-garland'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = '<b></b><b></b><b></b>'; return g; };
   document.querySelector('header').prepend(garland());
   $('welcome').prepend(garland());
-  const chip = document.createElement('div'); chip.className = 'season-chip'; chip.id = 'seasonChip';
-  document.querySelector('.welcome-logo').after(chip);
-  const strip = document.createElement('div'); strip.className = 'season-strip';
-  document.querySelector('main').prepend(strip);
-  refreshSeasonText();
   // falling decoration (skipped for reduced-motion; the CSS hides the layer too)
   const fx = document.createElement('div'); fx.id = 'seasonFx'; fx.setAttribute('aria-hidden', 'true');
   const sets = {
@@ -4762,11 +4746,8 @@ function applySeason() {
     fx.appendChild(i);
   }
   document.body.appendChild(fx);
-  // one greeting toast per day
-  try {
-    const key = SEASON.id + ':' + new Date().toDateString();
-    if (localStorage.getItem('rl_season_toast') !== key) { localStorage.setItem('rl_season_toast', key); setTimeout(() => toast(seasonText()), 1400); }
-  } catch {}
+  // countdown: one greeting toast each time the app is opened
+  setTimeout(() => toast(seasonText()), 1400);
 }
 
 applySeason();
