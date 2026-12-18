@@ -841,6 +841,24 @@
   html[data-season="tet"] nav.tabs{background:rgba(84,10,16,.96);box-shadow:0 14px 34px rgba(84,10,16,.45)}
   html[data-season="tet"] nav.tabs button[aria-current="page"],html[data-season="tet"] .gauge-cell.primary,html[data-season="tet"] .fab{background:linear-gradient(135deg,#F7B733,#D9770A);box-shadow:0 8px 18px rgba(217,119,10,.42)}
   @media (prefers-reduced-motion:reduce){.season-garland b{animation:none;opacity:.85}#seasonFx{display:none}}
+  /* ===== v7.11: VietQR, receipts, weather, share cards ===== */
+  .transfer-wrap{margin-bottom:8px}
+  .transfer-wrap .transfer{margin-bottom:0}
+  .transfer-right{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+  .qr-panel{margin:0 0 2px;padding:14px 12px;border:1.5px solid var(--line);border-top:0;border-radius:0 0 12px 12px;background:var(--card);text-align:center}
+  .qr-panel img{display:block;width:min(270px,82%);height:auto;margin:0 auto;border-radius:10px;background:#fff;min-height:120px}
+  .qr-meta{font-size:13px;color:var(--muted);margin-top:8px}
+  .qr-acct{font-weight:700;color:var(--ink);font-size:17px;letter-spacing:.03em}
+  .wx-tag{display:none;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:#E8F1FB;color:#1F4E8C}
+  .wx-tag.on{display:inline-flex}
+  .photo-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .photo-row img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1.5px solid var(--line);cursor:zoom-in;background:#fff}
+  .photo-row label.btn{cursor:pointer}
+  dialog.viewdlg{border:none;padding:0;background:transparent;width:min(96vw,560px);max-height:94vh;margin:auto;color:#fff;overflow:visible}
+  dialog.viewdlg::backdrop{background:rgba(10,10,20,.82)}
+  .viewdlg img{display:block;max-width:100%;max-height:76vh;margin:0 auto;border-radius:12px;background:#fff}
+  .vd-actions{display:flex;gap:8px;justify-content:center;margin-top:12px}
+  .vd-actions .btn{text-decoration:none}
 </style>
 </head>
 <body>
@@ -986,6 +1004,15 @@
       <div class="field">
         <label for="expDate">Ride date</label>
         <input class="input" type="date" id="expDate">
+      </div>
+      <div class="field">
+        <span class="field-label">Receipt photo</span>
+        <div class="photo-row">
+          <img id="expPhotoThumb" alt="" hidden>
+          <label class="btn sm ghost" for="expPhotoFile" id="expPhotoAdd">Add receipt photo</label>
+          <input type="file" id="expPhotoFile" accept="image/*" hidden>
+          <button type="button" class="btn sm ghost" id="expPhotoDel" hidden>Remove photo</button>
+        </div>
       </div>
       <div class="stack">
         <button class="btn block" type="submit" id="expSave">Save expense</button>
@@ -1163,6 +1190,12 @@
         <label for="memEditPhone">Phone number (quick call if separated)</label>
         <input class="input" id="memEditPhone" type="tel" maxlength="24" placeholder="e.g. 0909123456" autocomplete="off">
       </div>
+      <div class="field">
+        <label for="memEditBank">Bank for receiving money (optional)</label>
+        <select class="input" id="memEditBank"><option value="">No bank</option></select>
+        <input class="input" id="memEditAcct" inputmode="numeric" maxlength="19" placeholder="Account number" autocomplete="off" style="margin-top:8px" aria-label="Account number">
+        <div class="hint" style="margin-top:6px">Shown to the whole crew so they can pay you by QR. Leave empty to keep it private.</div>
+      </div>
       <div class="stack">
         <button class="btn block" type="submit">Save rider profile</button>
         <button class="btn danger block" type="button" id="memDeleteBtn">Remove from crew</button>
@@ -1265,6 +1298,35 @@
 const LANG_KEY = 'ride-ledger-lang';
 const DEFAULT_TRIP = 'Nomad Republic';
 const VI = {
+"+ {0} more transfers": "+ {0} khoản chuyển khác",
+"Ask the receiver to add bank details in Crew, then their profile, to get a QR code here.": "Nhờ người nhận thêm ngân hàng trong tab Đội xe, mục hồ sơ của họ, để có mã QR ở đây.",
+"Biggest spend": "Khoản chi lớn nhất",
+"Copy account number": "Chép số tài khoản",
+"Most paid out of pocket": "Ứng tiền túi nhiều nhất",
+"QR could not load. Check your connection.": "Chưa tải được mã QR. Kiểm tra mạng rồi thử lại.",
+"Replace photo": "Đổi ảnh",
+"SETTLEMENT": "CHỐT SỔ",
+"Save image": "Lưu ảnh",
+"Scan with your banking app": "Quét bằng app ngân hàng",
+"Share the settlement as an image": "Chia sẻ chốt sổ dạng ảnh",
+"TRIP RECAP": "TỔNG KẾT CHUYẾN ĐI",
+"Trip recap card": "Thẻ tổng kết chuyến đi",
+"days on the road": "ngày trên đường",
+"km planned": "km theo kế hoạch",
+"km ridden": "km đã chạy",
+"riders / bikes": "người / xe",
+"stops done": "điểm đã qua",
+"📷 Add receipt photo": "📷 Thêm ảnh hoá đơn",
+"Bank for receiving money (optional)": "Ngân hàng nhận tiền (không bắt buộc)",
+"No bank": "Chưa chọn ngân hàng",
+"Account number": "Số tài khoản",
+"Shown to the whole crew so they can pay you by QR. Leave empty to keep it private.": "Cả đoàn sẽ thấy để chuyển khoản cho bạn bằng QR. Để trống nếu muốn giữ riêng tư.",
+"Receipt photo": "Ảnh hoá đơn",
+"Remove photo": "Xoá ảnh",
+"Could not read that photo": "Không đọc được ảnh này",
+"Could not create the image": "Không tạo được ảnh",
+"Account number copied": "Đã chép số tài khoản",
+"Enter the account number": "Nhập số tài khoản",
 "🎄 {0} days until Christmas": "🎄 Còn {0} ngày nữa là Noel",
 "🎄 Christmas is tomorrow!": "🎄 Mai là Noel rồi!",
 "🎅 Merry Christmas!": "🎅 Giáng sinh an lành!",
@@ -2087,6 +2149,7 @@ function cleanMemberDoc(m) {
     fundPaid: Math.max(0, Math.min(10000000000, Math.round(Number(m.fundPaid) || 0))),
     ...(m.pillionOf ? {pillionOf: String(m.pillionOf).slice(0, 40)} : {}),
     ...(m.by ? {by: String(m.by).slice(0, 128)} : {}),
+    ...(isBank(m.bank) ? {bank: m.bank} : {}),
     ...(Number(m.pos) > 0 ? {pos: Math.min(999, Math.round(Number(m.pos)))} : {})
   };
 }
@@ -2099,7 +2162,8 @@ function cleanExpenseDoc(e) {
     split: (Array.isArray(e.split) ? e.split : []).filter(Boolean).map(x => String(x).slice(0, 40)).slice(0, 60),
     date: String(e.date || '').slice(0, 16),
     ts: Number(e.ts) || Date.now(),
-    ...(e.by ? {by: String(e.by).slice(0, 128)} : {})
+    ...(e.by ? {by: String(e.by).slice(0, 128)} : {}),
+    ...(isImgData(e.photo) ? {photo: e.photo} : {})
   };
 }
 function cleanStopDoc(s) {
@@ -2731,6 +2795,7 @@ function renderRouteView(t, totalKm, doneStops) {
               ${s.time ? `<span class="time-tag">${esc(s.time)}</span>` : ''}
               <span class="kind-tag">${esc(L(k.label))}</span>
               ${s.km ? `<span class="km-tag">+${Number(s.km)} km</span>` : ''}
+              ${wxTagHtml(t, s, +day)}
             </div>
             <div class="stop-title">${esc(s.title)}</div>
             ${s.adhoc && s.by ? `<div class="stop-by">${esc(L('Added by {0}', s.by))}</div>` : ''}
@@ -2741,6 +2806,7 @@ function renderRouteView(t, totalKm, doneStops) {
         </div>`;
       }).join('')}</div>`;
   }).join('');
+  fillWeather(el);
 }
 
 /* 2. Render Chuẩn Bị (Đồ Đoàn & Chia Phòng) */
@@ -2988,7 +3054,7 @@ function renderExpensesView(t, calc) {
         return `<button class="item" data-edit="${esc(e.id)}">
           <span class="cat-dot" aria-hidden="true">${catSvg(e.cat)}</span>
           <span class="item-main"><span class="item-title">${esc(e.desc)}</span>
-          <span class="item-sub">${isFund ? L('Paid from group fund') : esc(L('{0} paid', nameOf(e.payer, t)))}, ${all ? L('split with everyone') : L('split {0} people', e.split.length)}</span></span>
+          <span class="item-sub">${isFund ? L('Paid from group fund') : esc(L('{0} paid', nameOf(e.payer, t)))}, ${all ? L('split with everyone') : L('split {0} people', e.split.length)}${isImgData(e.photo) ? ' 📎' : ''}</span></span>
           <span class="item-amt">${fmt(e.amount)}</span></button>`;
       }).join('')}</div>`;
     }).join('');
@@ -3103,10 +3169,12 @@ function renderSummaryView(t, calc) {
 
     <div class="card"><h2>${L('Final transfers')}</h2>
       ${(!t.expenses.length && !fundCollected) ? `<div class="muted">${L('Log some expenses and the app will work out the fewest transfers here.')}</div>`
-        : tr.length ? tr.map(x => `<div class="transfer"><span><b>${esc(nameOf(x.from, t))}</b><span class="verb">${L('pays')}</span><b>${esc(nameOf(x.to, t))}</b></span><span class="amt">${fmt(x.amount)}</span></div>`).join('')
+        : tr.length ? tr.map(x => transferHtml(x, t)).join('') + qrHint(tr, t)
         : `<div class="ok">${L('Everyone is square, nobody owes anyone.')}</div>`}
       <div class="stack" style="margin-top:12px">
-        ${(t.expenses.length || fundCollected) ? `<button class="btn block" id="shareBtn">${L('Share the settlement summary')}</button>` : ''}
+        ${(t.expenses.length || fundCollected) ? `<button class="btn block" id="shareBtn">${L('Share the settlement summary')}</button>
+        <button class="btn ghost block" id="shareImgBtn">${L('Share the settlement as an image')}</button>` : ''}
+        ${n ? `<button class="btn ghost block" id="recapBtn">${L('Trip recap card')}</button>` : ''}
         <button class="btn ghost block" id="shareFullPlanBtn">${L('Share the full trip plan')}</button>
       </div>
     </div>
@@ -3628,6 +3696,7 @@ function openMemberSheet(id) {
   $('memEditName').value = m.name;
   $('memEditBike').value = m.bike || '';
   $('memEditPhone').value = m.phone || '';
+  { const bi = bankInfo(m.bank); $('memEditBank').value = bi ? bi.bin : ''; $('memEditAcct').value = bi ? bi.acc : ''; }
   $('memRolePills').innerHTML = ROLES.map(r => pill('radio', 'memRole', r.id, esc(roleName(r)), (m.role || '') === r.id)).join('');
   const roleLocked = !canEditRoute(t);
   document.querySelectorAll('#memRolePills input').forEach(i => { i.disabled = roleLocked; });
@@ -3653,10 +3722,13 @@ $('memberEditForm').addEventListener('submit', ev => {
   if (guardEdit('member', t.members, editingMemberId, 'memberSheet')) return;
   const newName = $('memEditName').value.trim().slice(0, 60);
   if (!newName) { toast('Name cannot be empty'); return; }
+  const bankBin = $('memEditBank').value, bankAcct = $('memEditAcct').value.replace(/\D/g, '');
+  if (bankBin && !/^\d{6,19}$/.test(bankAcct)) { toast('Enter the account number'); $('memEditAcct').focus(); return; }
   m.name = newName;
   if (canEditRoute(t)) m.role = document.querySelector('#memRolePills input:checked')?.value || '';
   m.bike = $('memEditBike').value.trim().slice(0, 80);
   m.phone = $('memEditPhone').value.trim().slice(0, 24);
+  m.bank = bankBin ? bankBin + ':' + bankAcct : '';
   const seatVal = document.querySelector('#memSeatPills input:checked')?.value || '';
   const seatRider = seatVal ? t.members.find(x => x.id === seatVal) : null;
   m.pillionOf = seatRider && seatRider.id !== m.id && !riderOf(seatRider, t) && !pillionsOf(m.id, t).length
@@ -3839,6 +3911,7 @@ function openExpense(id) {
   $('expAmount').value = e ? numLoc(e.amount) : '';
   $('expDesc').value = e ? e.desc : '';
   $('expDate').value = e ? (e.date || '') : today();
+  expPhoto = e && isImgData(e.photo) ? e.photo : ''; $('expPhotoFile').value = ''; refreshPhotoUi();
 
   const curCat = e ? e.cat : 'Xăng dầu';
   const catList = CATS.some(c => c.name === curCat) ? CATS : [...CATS, {name: curCat, svg: catSvg(curCat)}];
@@ -3882,6 +3955,7 @@ $('expForm').addEventListener('submit', ev => {
     expObj = {id: uid(), ts: Date.now(), desc, amount, payer, cat, split, date, ...(myUid() ? {by: myUid()} : {})};
     t.expenses.push(expObj);
   }
+  if (expObj) { if (expPhoto) expObj.photo = expPhoto; else delete expObj.photo; }
   localStorage.setItem(KEY + ':lastPayer', payer);
   $('expSheet').close(); render(true); toast(editingId ? 'Changes saved' : 'Expense saved');
   if (fb && t.code && expObj) fb.setDoc(fb.doc(fb.db, 'trips', t.code, 'expenses', expObj.id), cleanExpenseDoc(expObj));
@@ -4622,7 +4696,7 @@ document.addEventListener('click', e => { if (e.target.closest('#importKmlBtn'))
 /* ---------- Language switch (EN / VI) ---------- */
 const STATIC_SKIP = '#tripTitle,#syncLabel,#gaugeRouteLbl,#gaugeRouteVal,#gaugeTotalLbl,#gaugeTotal,#gaugePerLbl,#gaugePer,#amountPreview,#deleteTripBtn,' +
   '#daySheetTitle,#dayHint,#stopSheetTitle,#stopSave,#expSheetTitle,#expSave,#roomSheetTitle,#syncBody,#tripList,#memberList,#catPills,#payerPills,#splitPills,' +
-  '#importSummary,#welcomeTitle,#meSheetTitle,#joinName,#joinCounts,#mePills,#meSeat,#meJoinBtn,#meLater,#stopKindPills,#memRolePills,#memRoleHint,#roomMemberPills,#memSeatPills,#memSeatHint,#memberSeat,#langBtn,#fab,#toast,#installSheetTitle,#installBody';
+  '#importSummary,#welcomeTitle,#meSheetTitle,#joinName,#joinCounts,#mePills,#meSeat,#meJoinBtn,#meLater,#stopKindPills,#memRolePills,#memRoleHint,#roomMemberPills,#memSeatPills,#memSeatHint,#memberSeat,#langBtn,#fab,#toast,#installSheetTitle,#installBody,#expPhotoAdd';
 function applyStaticLang() {
   document.documentElement.lang = lang;
   document.title = L('Ride Ledger - Biker Trip Planner & Expense Splitter');
@@ -4749,6 +4823,230 @@ function applySeason() {
   // countdown: one greeting toast each time the app is opened
   setTimeout(() => toast(seasonText()), 1400);
 }
+
+/* ---------- v7.11: VietQR payments, receipt photos, weather, share cards ---------- */
+const BANKS = [['Vietcombank', '970436'], ['VietinBank', '970415'], ['BIDV', '970418'], ['Agribank', '970405'], ['Techcombank', '970407'],
+  ['MB Bank', '970422'], ['ACB', '970416'], ['VPBank', '970432'], ['TPBank', '970423'], ['Sacombank', '970403'], ['VIB', '970441'],
+  ['SHB', '970443'], ['HDBank', '970437'], ['OCB', '970448'], ['MSB', '970426'], ['SeABank', '970440'], ['Eximbank', '970431'],
+  ['LPBank', '970449'], ['Nam A Bank', '970428']];
+$('memEditBank').insertAdjacentHTML('beforeend', BANKS.map(b => `<option value="${b[1]}">${esc(b[0])}</option>`).join(''));
+const isBank = b => typeof b === 'string' && /^\d{6}:\d{6,19}$/.test(b);
+const bankInfo = b => { if (!isBank(b)) return null; const [bin, acc] = b.split(':'); return {bin, acc, name: (BANKS.find(x => x[1] === bin) || [bin])[0]}; };
+const asciiFold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^A-Za-z0-9 ]/g, '').replace(/ +/g, ' ').trim();
+const qrOpen = new Set();
+function qrUrl(bi, amount, tripName) {
+  return `https://img.vietqr.io/image/${bi.bin}-${bi.acc}-compact2.svg?amount=${Math.round(amount)}&addInfo=${encodeURIComponent(('Chia tien ' + asciiFold(tripName)).slice(0, 25).trim())}`;
+}
+function transferHtml(x, t) {
+  const to = t.members.find(m => m.id === x.to), bi = to && bankInfo(to.bank), key = x.from + '>' + x.to, open = qrOpen.has(key);
+  return `<div class="transfer-wrap"><div class="transfer"><span><b>${esc(nameOf(x.from, t))}</b><span class="verb">${L('pays')}</span><b>${esc(nameOf(x.to, t))}</b></span>
+    <span class="transfer-right"><span class="amt">${fmt(x.amount)}</span>${bi ? `<button type="button" class="btn sm ghost" data-qr="${esc(key)}" aria-expanded="${open}">QR</button>` : ''}</span></div>
+    ${bi && open ? `<div class="qr-panel"><img src="${esc(qrUrl(bi, x.amount, t.name))}" alt="VietQR ${esc(nameOf(x.to, t))}" width="270" height="270">
+      <div class="qr-meta">${L('Scan with your banking app')}<br>${esc(bi.name)} · <span class="qr-acct">${esc(bi.acc)}</span>
+      <button type="button" class="link-btn" data-copy-acct="${esc(bi.acc)}">${L('Copy account number')}</button></div></div>` : ''}</div>`;
+}
+function qrHint(tr, t) {
+  return tr.some(x => !bankInfo((t.members.find(m => m.id === x.to) || {}).bank))
+    ? `<div class="hint" style="margin-top:8px">${L('Ask the receiver to add bank details in Crew, then their profile, to get a QR code here.')}</div>` : '';
+}
+
+/* receipt photos: JPEG, max ~95 KB, stored on the expense */
+const isImgData = s => typeof s === 'string' && s.length <= 100000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
+let expPhoto = '';
+function refreshPhotoUi() {
+  const has = isImgData(expPhoto);
+  $('expPhotoThumb').hidden = !has;
+  if (has) $('expPhotoThumb').src = expPhoto;
+  $('expPhotoDel').hidden = !has;
+  $('expPhotoAdd').textContent = has ? L('Replace photo') : L('📷 Add receipt photo');
+}
+async function compressPhoto(file) {
+  const bmp = await (window.createImageBitmap ? createImageBitmap(file) : new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); }));
+  let max = 720, q = 0.62;
+  for (let k = 0; k < 10; k++) {
+    const sc = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(bmp.width * sc)); c.height = Math.max(1, Math.round(bmp.height * sc));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    const url = c.toDataURL('image/jpeg', q);
+    if (url.length <= 95000) return url;
+    if (q > 0.4) q -= 0.08; else max = Math.round(max * 0.82);
+  }
+  return '';
+}
+$('expPhotoFile').addEventListener('change', async () => {
+  const f = $('expPhotoFile').files[0]; if (!f) return;
+  try { expPhoto = await compressPhoto(f); if (!expPhoto) throw 0; } catch { expPhoto = ''; toast('Could not read that photo'); }
+  refreshPhotoUi();
+});
+$('expPhotoDel').addEventListener('click', () => { expPhoto = ''; $('expPhotoFile').value = ''; refreshPhotoUi(); });
+$('expPhotoThumb').addEventListener('click', () => { if (isImgData(expPhoto)) openImageViewer(expPhoto, ''); });
+
+function openImageViewer(src, filename) {
+  let d = $('viewDlg');
+  if (!d) {
+    d = document.createElement('dialog'); d.id = 'viewDlg'; d.className = 'viewdlg';
+    d.innerHTML = '<img alt=""><div class="vd-actions"><a class="btn sm" id="vdSave"></a><button type="button" class="btn sm ghost" id="vdClose"></button></div>';
+    document.body.appendChild(d);
+    d.addEventListener('click', e => { if (e.target === d || e.target.id === 'vdClose') d.close(); });
+  }
+  d.querySelector('img').src = src;
+  const a = $('vdSave'); a.textContent = L('Save image'); $('vdClose').textContent = L('Close');
+  a.hidden = !filename; if (filename) { a.href = src; a.download = filename; }
+  d.showModal();
+}
+
+/* weather per stop (Open-Meteo, next 15 days, needs coordinates in the stop's Maps link) */
+function stopCoords(place) {
+  let s = String(place || ''); try { s = decodeURIComponent(s); } catch {}
+  const m = s.match(/[?&](?:query|q|ll|destination)=(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)/) || s.match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/)
+    || s.match(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/) || s.match(/^\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\s*$/);
+  if (!m) return null;
+  const lat = +m[1], lng = +m[2];
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? {lat, lng} : null;
+}
+function dayDateStr(startDate, day) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startDate || ''); if (!m) return '';
+  const d = new Date(+m[1], m[2] - 1, +m[3] + day - 1);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function wxTagHtml(t, s, day) {
+  const c = stopCoords(s.place), date = dayDateStr(t.startDate, day); if (!c || !date) return '';
+  const n = Math.round((new Date(date + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 864e5);
+  return n >= 0 && n <= 15 ? `<span class="wx-tag" data-wx="${c.lat.toFixed(3)},${c.lng.toFixed(3)},${date}"></span>` : '';
+}
+const wxCache = new Map();
+function wxLoad(lat, lng, date) {
+  const key = lat.toFixed(2) + ',' + lng.toFixed(2) + ',' + date;
+  if (!wxCache.has(key)) {
+    wxCache.set(key, fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lng.toFixed(3)}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&start_date=${date}&end_date=${date}`)
+      .then(r => r.ok ? r.json() : null)
+      .then(j => { const d = j && j.daily; return d && d.time && d.time[0] ? {code: d.weather_code[0], hi: d.temperature_2m_max[0], lo: d.temperature_2m_min[0], rain: d.precipitation_probability_max[0]} : null; })
+      .catch(() => null)
+      .then(v => { if (!v) setTimeout(() => wxCache.delete(key), 120000); return v; }));
+  }
+  return wxCache.get(key);
+}
+const wxIcon = c => c === 0 ? '☀️' : c <= 2 ? '🌤️' : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c <= 57 ? '🌦️' : c <= 67 ? '🌧️' : c <= 77 ? '❄️' : c <= 82 ? '🌧️' : c <= 86 ? '❄️' : '⛈️';
+function fillWeather(root) {
+  root.querySelectorAll('.wx-tag[data-wx]').forEach(el => {
+    const [lat, lng, date] = el.dataset.wx.split(',');
+    wxLoad(+lat, +lng, date).then(w => {
+      if (!w || !el.isConnected || w.hi == null || w.lo == null) return;
+      el.textContent = `${wxIcon(w.code)} ${Math.round(w.lo)}–${Math.round(w.hi)}°` + (w.rain >= 30 ? ` · 💧${Math.round(w.rain)}%` : '');
+      el.classList.add('on');
+    });
+  });
+}
+
+/* share cards drawn on a canvas: settlement + trip recap */
+const SEASON_GRAD = {xmas: ['#0F3B2B', '#1E6B49', '#B3262E'], ny: ['#0B1030', '#23245E', '#6B4FBF'], tet: ['#7A0C14', '#C4161C', '#F08A24']};
+async function makeCard(kind) {
+  const t = trip(), calc = compute(t), n = t.members.length;
+  try { await document.fonts.ready; } catch {}
+  const logo = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = 'icons/logo-emblem.png'; });
+  const W = 1080, P = 64, HEAD = 400, FOOT = 150;
+  const tr = kind === 'settle' ? settle(calc.bal) : [];
+  const shown = tr.slice(0, 10), more = tr.length - shown.length;
+  const H = kind === 'settle'
+    ? HEAD + 40 + 190 + 50 + 70 + (shown.length ? shown.length * 108 : 130) + (more > 0 ? 70 : 0) + FOOT
+    : HEAD + 40 + 3 * 214 + 30 + 2 * 120 + FOOT;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  const font = (w, sz) => `${w} ${sz}px "Barlow Condensed","Be Vietnam Pro","Segoe UI",system-ui,sans-serif`;
+  const rr = (x, y, w, h, r) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); };
+  const fit = (str, maxW) => { str = String(str); if (ctx.measureText(str).width <= maxW) return str; while (str.length > 1 && ctx.measureText(str + '…').width > maxW) str = str.slice(0, -1); return str + '…'; };
+  ctx.fillStyle = '#F5F1F6'; ctx.fillRect(0, 0, W, H);
+  const g = SEASON ? SEASON_GRAD[SEASON.id] : ['#2B2A5A', '#7A3668', '#C9577A'];
+  const hg = ctx.createLinearGradient(0, 0, W, HEAD); hg.addColorStop(0, g[0]); hg.addColorStop(0.6, g[1]); hg.addColorStop(1, g[2]);
+  ctx.fillStyle = hg; ctx.fillRect(0, 0, W, HEAD);
+  const glow = ctx.createRadialGradient(W - 80, HEAD, 10, W - 80, HEAD, 420); glow.addColorStop(0, 'rgba(255,197,107,.55)'); glow.addColorStop(1, 'rgba(255,197,107,0)');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, HEAD);
+  if (logo) ctx.drawImage(logo, P, 52, 100, Math.round(100 * logo.height / logo.width));
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = font(700, 34); ctx.fillText('THE NOMAD REPUBLIC', P + 124, 112);
+  ctx.fillStyle = '#FFC56B'; ctx.font = font(700, 36); ctx.fillText(kind === 'settle' ? L('SETTLEMENT') : L('TRIP RECAP'), P, 236);
+  ctx.fillStyle = '#fff'; ctx.font = font(700, 92); ctx.fillText(fit(t.name, W - 2 * P), P, 330);
+  const days = new Set((t.stops || []).map(s => s.day || 1)).size;
+  const sub = [L('{0} riders', n), t.startDate ? t.startDate.split('-').reverse().join('/') : ''].filter(Boolean).join('  ·  ');
+  ctx.fillStyle = 'rgba(255,255,255,.82)'; ctx.font = font(500, 32); ctx.fillText(sub, P, 376);
+  const tile = (x, y, w, h, big, label, color) => {
+    ctx.fillStyle = '#fff'; rr(x, y, w, h, 28); ctx.fill(); ctx.strokeStyle = '#E3D9EA'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = color || '#2B2A5A'; ctx.font = font(700, 72); ctx.fillText(fit(big, w - 56), x + 28, y + h - 76);
+    ctx.fillStyle = '#6A6378'; ctx.font = font(500, 30); ctx.fillText(fit(label, w - 56), x + 28, y + h - 30);
+  };
+  const tw = (W - 2 * P - 24) / 2;
+  let y = HEAD + 40;
+  if (kind === 'settle') {
+    tile(P, y, tw, 190, fmt(calc.total), L('Total spent'), '#2B2A5A');
+    tile(P + tw + 24, y, tw, 190, fmt(n ? calc.total / n : 0), L('Per rider'), '#B8430C');
+    y += 190 + 50;
+    ctx.fillStyle = '#1B1830'; ctx.font = font(700, 46); ctx.fillText(L('Final transfers'), P, y + 34); y += 70;
+    if (!shown.length) {
+      ctx.fillStyle = '#E7F6EC'; rr(P, y, W - 2 * P, 100, 22); ctx.fill();
+      ctx.fillStyle = '#16803C'; ctx.font = font(600, 36); ctx.fillText(fit(L('Everyone is square, nobody owes anyone.'), W - 2 * P - 48), P + 28, y + 63);
+    }
+    shown.forEach((x, i) => {
+      const ry = y + i * 108;
+      ctx.fillStyle = '#fff'; rr(P, ry, W - 2 * P, 92, 22); ctx.fill();
+      ctx.fillStyle = '#EE6A1C'; ctx.fillRect(P, ry + 14, 8, 64);
+      ctx.font = font(600, 38); ctx.fillStyle = '#1B1830';
+      ctx.fillText(fit(nameOf(x.from, t) + '  →  ' + nameOf(x.to, t), W - 2 * P - 330), P + 30, ry + 60);
+      ctx.textAlign = 'right'; ctx.font = font(700, 44); ctx.fillStyle = '#B8430C'; ctx.fillText(fmt(x.amount), W - P - 26, ry + 62); ctx.textAlign = 'left';
+    });
+    if (more > 0) { ctx.fillStyle = '#6A6378'; ctx.font = font(500, 32); ctx.fillText(L('+ {0} more transfers', more), P, y + shown.length * 108 + 40); }
+  } else {
+    const doneKm = (t.stops || []).filter(s => s.done).reduce((a, s) => a + (Number(s.km) || 0), 0);
+    const allKm = (t.stops || []).reduce((a, s) => a + (Number(s.km) || 0), 0);
+    const doneStops = (t.stops || []).filter(s => s.done).length;
+    const tiles = [
+      [numLoc(doneKm || allKm), doneKm ? L('km ridden') : L('km planned'), '#2B2A5A'],
+      [doneStops + '/' + (t.stops || []).length, L('stops done'), '#2B2A5A'],
+      [String(days), L('days on the road'), '#2B2A5A'],
+      [n + ' / ' + bikeCount(t), L('riders / bikes'), '#2B2A5A'],
+      [fmt(calc.total), L('Total spent'), '#B8430C'],
+      [fmt(n ? calc.total / n : 0), L('Per rider'), '#B8430C']
+    ];
+    tiles.forEach((tl, i) => tile(P + (i % 2) * (tw + 24), y + Math.floor(i / 2) * 214, tw, 190, tl[0], tl[1], tl[2]));
+    y += 3 * 214 + 30;
+    const topCat = Object.entries(calc.cats).sort((a, b) => b[1] - a[1])[0];
+    const paid = {}; t.expenses.forEach(e => { if (e.payer !== FUND_ID) paid[e.payer] = (paid[e.payer] || 0) + e.amount; });
+    const topPayer = Object.entries(paid).sort((a, b) => b[1] - a[1])[0];
+    const line = (yy, label, val) => {
+      ctx.fillStyle = '#fff'; rr(P, yy, W - 2 * P, 100, 22); ctx.fill();
+      ctx.fillStyle = '#6A6378'; ctx.font = font(500, 30); ctx.fillText(label, P + 28, yy + 40);
+      ctx.fillStyle = '#1B1830'; ctx.font = font(700, 40); ctx.fillText(fit(val, W - 2 * P - 56), P + 28, yy + 82);
+    };
+    line(y, L('Biggest spend'), topCat ? `${catLabel(topCat[0])} · ${fmt(topCat[1])} (${Math.round(topCat[1] / Math.max(1, calc.total) * 100)}%)` : '-');
+    line(y + 120, L('Most paid out of pocket'), topPayer ? `${nameOf(topPayer[0], t)} · ${fmt(topPayer[1])}` : '-');
+  }
+  ctx.fillStyle = '#6A6378'; ctx.font = font(500, 30); ctx.textAlign = 'center';
+  ctx.fillText((t.code ? t.code + '  ·  ' : '') + 'rideledger.pages.dev', W / 2, H - 70);
+  return cv;
+}
+async function shareCardImage(kind) {
+  let cv; try { cv = await makeCard(kind); } catch { toast('Could not create the image'); return; }
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+  if (!blob) { toast('Could not create the image'); return; }
+  const name = (kind === 'settle' ? 'settlement-' : 'recap-') + (asciiFold(trip().name).replace(/ /g, '-').toLowerCase() || 'trip') + '.png';
+  const file = new File([blob], name, {type: 'image/png'});
+  if (navigator.canShare && navigator.canShare({files: [file]})) {
+    try { await navigator.share({files: [file]}); return; } catch (err) { if (err.name === 'AbortError') return; }
+  }
+  openImageViewer(URL.createObjectURL(blob), name);
+}
+document.addEventListener('click', e => {
+  const q = e.target.closest('[data-qr]');
+  if (q) { const k = q.dataset.qr; if (qrOpen.has(k)) qrOpen.delete(k); else qrOpen.add(k); const t = trip(); renderSummaryView(t, compute(t)); return; }
+  const c = e.target.closest('[data-copy-acct]');
+  if (c) { if (navigator.clipboard) navigator.clipboard.writeText(c.dataset.copyAcct).then(() => toast('Account number copied'), () => {}); return; }
+  if (e.target.closest('#shareImgBtn')) shareCardImage('settle');
+  else if (e.target.closest('#recapBtn')) shareCardImage('recap');
+});
+document.addEventListener('error', e => {
+  const el = e.target;
+  if (el && el.matches && el.matches('.qr-panel img')) { const d = document.createElement('div'); d.className = 'hint'; d.textContent = L('QR could not load. Check your connection.'); el.replaceWith(d); }
+}, true);
 
 applySeason();
 applyStaticLang();

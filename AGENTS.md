@@ -25,6 +25,14 @@ Báo cho cả đoàn khi có: điểm phát sinh, giờ xuất phát (tick "Thô
 - Chống lạm dụng: chỉ cùng origin, mã hành trình hợp lệ, giới hạn 30 thông báo/phút/hành trình và 60/phút/IP, endpoint chỉ nhận các dịch vụ push thật (FCM, Mozilla, Apple, Windows). Ai có mã hành trình đều gửi được thông báo (cùng mô hình bảo mật với sổ chung).
 - Test: `npm run test:push` (mã hoá/giải mã, JWT, lọc người gửi, ngôn ngữ, xoá thiết bị hết hạn, giới hạn tốc độ). `npm test` chạy cả test rules.
 
+## Tính năng v7.11 (chưa deploy rules thì ảnh hoá đơn/ngân hàng không đồng bộ được)
+- **VietQR**: hồ sơ thành viên có `bank` = `BIN:SốTK` (rules: 6 số BIN + `:` + 6-19 số). Màn Chốt sổ có nút QR cho mỗi khoản chuyển nếu người nhận có `bank`; ảnh QR lấy từ `img.vietqr.io` (cần mạng).
+- **Ảnh hoá đơn**: field `photo` trên khoản chi, JPEG data URL nén còn ~95 KB, rules cho tối đa 100000 ký tự.
+- **Thời tiết**: Open-Meteo (không cần khoá), chỉ cho điểm dừng có toạ độ trong link Maps và ngày nằm trong 15 ngày tới.
+- **Thẻ chia sẻ dạng ảnh**: vẽ bằng canvas (`makeCard`): chốt sổ và tổng kết chuyến đi.
+- **Giao diện theo mùa** (Giáng sinh, Năm mới, Tết): tự đổi theo ngày; xem thử bằng `?theme=xmas|ny|tet|off`. Tết 2027 là 6/2; năm khác thêm vào `TET_DATES`.
+- Sửa rules rồi phải chạy test và deploy trước khi dùng field mới trên máy thật: nếu client ghi `bank`/`photo` mà rules cũ chưa có thì lần ghi đó bị từ chối.
+
 ## Quy ước
 - Giao diện EN/VI: chuỗi gốc tiếng Anh, bản dịch ở object `VI` trong `index.html`. Thêm chuỗi mới thì thêm cả bản VI.
 - Mỗi lần client ghi thêm field vào Firestore: sửa `firestore.rules` (danh sách `hasOnly` + kiểm tra kiểu), chạy test, rồi deploy: `npx.cmd -y firebase-tools@latest deploy --only firestore:rules` (PowerShell).

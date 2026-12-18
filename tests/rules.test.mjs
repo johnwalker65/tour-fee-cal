@@ -38,6 +38,12 @@ await t('expense + by number rejected', assertFails(setDoc(P(bob,'expenses','e4'
 await t('expense + unknown field rejected', assertFails(setDoc(P(bob,'expenses','e5'), e({evil:1}))));
 await t('expense amount 0 rejected', assertFails(setDoc(P(bob,'expenses','e6'), e({amount:0}))));
 await t('expense empty split rejected', assertFails(setDoc(P(bob,'expenses','e7'), e({split:[]}))));
+await t('expense + small photo allowed', assertSucceeds(setDoc(P(bob,'expenses','e8'), e({photo:'data:image/jpeg;base64,' + 'A'.repeat(5000)}))));
+await t('expense + oversize photo rejected', assertFails(setDoc(P(bob,'expenses','e9'), e({photo:'A'.repeat(100001)}))));
+await t('expense + photo number rejected', assertFails(setDoc(P(bob,'expenses','e10'), e({photo:5}))));
+await t('member + bank allowed', assertSucceeds(setDoc(P(bob,'members','m9'), m({bank:'970436:0123456789'}))));
+await t('member + malformed bank rejected', assertFails(setDoc(P(bob,'members','m10'), m({bank:'VCB 12345'}))));
+await t('member + bank number rejected', assertFails(setDoc(P(bob,'members','m11'), m({bank:970436}))));
 // route / permissions
 const stop = (x={}) => ({ day:1, time:'08:00', title:'Gas', place:'', km:10, kind:'fuel', note:'', done:false, created:1, ...x });
 await t('owner can add stop', assertSucceeds(setDoc(P(owner,'stops','s1'), stop())));
