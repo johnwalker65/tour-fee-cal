@@ -117,8 +117,43 @@ def make_icon(size, name, fill):
     bg.save(os.path.join(OUT, name), optimize=True)
 
 
-make_icon(192, 'icon-192.png', 0.80)
-make_icon(512, 'icon-512.png', 0.80)
-make_icon(512, 'icon-maskable-512.png', 0.62)   # keeps the logo inside the maskable safe zone
-make_icon(180, 'apple-touch-icon.png', 0.80)
+def make_icon_from_art(art_path, size, name, scale=1.0, shift_y=0.0):
+    """Build square PWA icon from custom icon artwork with seamless vertical dusk gradient padding."""
+    src = Image.open(art_path).convert('RGB')
+    arr = np.asarray(src).astype(float)
+    top_col = arr[:8, :, :].mean(axis=(0, 1))
+    bot_col = arr[-8:, :, :].mean(axis=(0, 1))
+    t = np.linspace(0, 1, size)[:, None, None]
+    bg = Image.fromarray(((top_col * (1 - t) + bot_col * t) * np.ones((1, size, 1))).clip(0, 255).astype('uint8'), 'RGB')
+    w = round(size * scale)
+    fg = src.resize((w, w), Image.LANCZOS)
+    x = (size - w) // 2
+    y = round((size - w) / 2 + size * shift_y)
+    # Softly feather outer 4% edges when scaled down so transition into bg gradient is invisible
+    if scale < 0.99 or abs(shift_y) > 0.001:
+        mask = Image.new('L', (w, w), 255)
+        draw = ImageDraw.Draw(mask)
+        pad = max(2, round(w * 0.04))
+        draw.rectangle((0, 0, w - 1, pad), fill=0)
+        draw.rectangle((0, w - 1 - pad, w - 1, w - 1), fill=0)
+        draw.rectangle((0, 0, pad, w - 1), fill=0)
+        draw.rectangle((w - 1 - pad, 0, w - 1, w - 1), fill=0)
+        mask = mask.filter(ImageFilter.GaussianBlur(max(2, round(w * 0.03))))
+        bg.paste(fg, (x, y), mask)
+    else:
+        bg.paste(fg, (x, y))
+    bg.save(os.path.join(OUT, name), optimize=True)
+
+
+APP_ART = os.path.join(ROOT, 'assets', 'app-icon-source.png')
+if os.path.exists(APP_ART):
+    make_icon_from_art(APP_ART, 192, 'icon-192.png', scale=0.98, shift_y=-0.03)
+    make_icon_from_art(APP_ART, 512, 'icon-512.png', scale=0.98, shift_y=-0.03)
+    make_icon_from_art(APP_ART, 512, 'icon-maskable-512.png', scale=0.82, shift_y=-0.025)
+    make_icon_from_art(APP_ART, 180, 'apple-touch-icon.png', scale=0.98, shift_y=-0.03)
+else:
+    make_icon(192, 'icon-192.png', 0.80)
+    make_icon(512, 'icon-512.png', 0.80)
+    make_icon(512, 'icon-maskable-512.png', 0.62)   # keeps the logo inside the maskable safe zone
+    make_icon(180, 'apple-touch-icon.png', 0.80)
 print('done')
