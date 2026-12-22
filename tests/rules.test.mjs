@@ -30,8 +30,17 @@ await t('member + unknown field rejected', assertFails(setDoc(P(bob,'members','m
 await t('non-owner cannot set crew role', assertFails(setDoc(P(bob,'members','m7'), m({role:'Lead'}))));
 await t('owner can set crew role', assertSucceeds(setDoc(P(owner,'members','m8'), m({role:'Lead', pos:1, by:'owner'}))));
 await t('non-owner cannot change existing role', assertFails(setDoc(P(bob,'members','m8'), m({role:'', by:'owner'}))));
+await t('non-owner cannot hijack member by field', assertFails(setDoc(P(bob,'members','m8'), m({role:'Lead', pos:1, by:'bob'}))));
+await t('non-owner cannot delete owner member', assertFails(deleteDoc(P(bob,'members','m8'))));
+await t('creator can delete own member', assertSucceeds(deleteDoc(P(bob,'members','m1'))));
+await t('owner can delete any member', assertSucceeds(deleteDoc(P(owner,'members','m2'))));
 // expenses
 await t('expense + by allowed', assertSucceeds(setDoc(P(bob,'expenses','e1'), e({by:'bob'}))));
+await t('owner expense created', assertSucceeds(setDoc(P(owner,'expenses','e_own'), e({by:'owner'}))));
+await t('non-owner cannot hijack expense by field', assertFails(setDoc(P(bob,'expenses','e_own'), e({by:'bob'}))));
+await t('non-owner cannot delete owner expense', assertFails(deleteDoc(P(bob,'expenses','e_own'))));
+await t('creator can delete own expense', assertSucceeds(deleteDoc(P(bob,'expenses','e1'))));
+await t('owner can delete any expense', assertSucceeds(deleteDoc(P(owner,'expenses','e_own'))));
 await t('expense without by allowed', assertSucceeds(setDoc(P(bob,'expenses','e2'), e())));
 await t('expense + by 129 chars rejected', assertFails(setDoc(P(bob,'expenses','e3'), e({by:'x'.repeat(129)}))));
 await t('expense + by number rejected', assertFails(setDoc(P(bob,'expenses','e4'), e({by:5}))));

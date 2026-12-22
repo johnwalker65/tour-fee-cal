@@ -9,6 +9,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Ride Ledger">
 <title>Ride Ledger - Biker Trip Planner & Expense Splitter</title>
+<meta name="description" content="Lên lộ trình My Maps, chia phòng ngủ, phân công đồ đoàn, quản lý quỹ chung, VietQR và chia tiền tour biker theo thời gian thực — dùng mượt cả khi mất sóng trên đèo.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rideledger.pages.dev/">
+<meta property="og:title" content="Ride Ledger (Chốt Cung) — Kế hoạch & Chia tiền tour Biker">
+<meta property="og:description" content="Lên lộ trình My Maps, chia phòng ngủ, phân công đồ đoàn, quản lý quỹ chung, VietQR và chia tiền theo thời gian thực — dùng mượt cả khi mất sóng trên đèo.">
+<meta property="og:image" content="https://rideledger.pages.dev/icons/logo-full.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -1865,7 +1872,13 @@ const VI = {
  "Tip: Trip code {0} has been copied so you can paste it right after opening the icon.": "Mẹo: Đã sao chép sẵn mã hành trình {0} để bạn dán ngay khi mở biểu tượng app.",
  "Tap your browser's ⋮ menu and choose \"Add to Home screen\" or \"Install app\".": "Bấm menu ⋮ của trình duyệt rồi chọn \"Thêm vào màn hình chính\" hoặc \"Cài đặt ứng dụng\"."
 };
-let lang = (() => { try { return localStorage.getItem(LANG_KEY) === 'vi' ? 'vi' : 'en'; } catch { return 'en'; } })();
+let lang = (() => {
+  try {
+    const saved = localStorage.getItem(LANG_KEY);
+    if (saved === 'vi' || saved === 'en') return saved;
+  } catch {}
+  return /^vi\b/i.test(navigator.language || '') ? 'vi' : 'en';
+})();
 const L = (en, ...args) => {
   let out = (lang === 'vi' && VI[en]) || en;
   if (args.length) out = out.replace(/\{(\d+)\}/g, (m, i) => (args[i] ?? ''));
@@ -2159,7 +2172,7 @@ function cleanExpenseDoc(e) {
     amount: Math.min(10000000000, Math.max(1, Math.round(Number(e.amount) || 1))),
     payer: String(e.payer || '').slice(0, 40),
     cat: String(e.cat || 'Vé / Khác').slice(0, 40),
-    split: (Array.isArray(e.split) ? e.split : []).filter(Boolean).map(x => String(x).slice(0, 40)).slice(0, 60),
+    split: (Array.isArray(e.split) ? e.split : []).filter(Boolean).map(x => String(x).slice(0, 40)).slice(0, 150),
     date: String(e.date || '').slice(0, 16),
     ts: Number(e.ts) || Date.now(),
     ...(e.by ? {by: String(e.by).slice(0, 128)} : {}),
@@ -2366,12 +2379,26 @@ async function pushPost(path, body) {
   const r = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
   if (!r.ok) throw new Error(path + ' ' + r.status);
 }
-/* Tell the server this device wants this trip's alerts. Also refreshes the 90-day expiry and the language. */
-async function syncPushSub(code) {
+/* Tell the server this device wants this trip's alerts. Throttle KV writes to once every 7 days unless lang/uid/endpoint changed. */
+const PUSH_SYNC_PREFIX = 'ride-ledger-push-sync-';
+const PUSH_SYNC_TTL = 7 * 24 * 60 * 60 * 1000;
+function markPushSynced(code, uid, ep) {
+  try { localStorage.setItem(PUSH_SYNC_PREFIX + code, JSON.stringify({ts: Date.now(), lang, uid, ep})); } catch {}
+}
+async function syncPushSub(code, force = false) {
   if (!code || !pushSupported() || !pushOptedIn() || Notification.permission !== 'granted') return;
   try {
     const sub = await (await pushReg()).pushManager.getSubscription();
-    if (sub) await pushPost('/api/subscribe', {code, uid: myUid() || '', lang, sub: sub.toJSON()});
+    if (!sub) return;
+    const curUid = myUid() || '';
+    if (!force) {
+      try {
+        const prev = JSON.parse(localStorage.getItem(PUSH_SYNC_PREFIX + code) || 'null');
+        if (prev && prev.lang === lang && prev.uid === curUid && prev.ep === sub.endpoint && (Date.now() - Number(prev.ts || 0)) < PUSH_SYNC_TTL) return;
+      } catch {}
+    }
+    await pushPost('/api/subscribe', {code, uid: curUid, lang, sub: sub.toJSON()});
+    markPushSynced(code, curUid, sub.endpoint);
   } catch {}
 }
 async function refreshPushState() {
@@ -2406,6 +2433,7 @@ async function enablePush() {
     }
     if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: keyBytes});
     await pushPost('/api/subscribe', {code: t.code, uid: myUid() || '', lang, sub: sub.toJSON()});
+    markPushSynced(t.code, myUid() || '', sub.endpoint);
     pushSetOpt(true);
     PUSH.on = true;
     toast('Crew alerts are on'); render(true);
@@ -2419,7 +2447,7 @@ async function disablePush() {
     const sub = await (await pushReg()).pushManager.getSubscription();
     if (sub) {
       const codes = [...new Set((state.trips || []).map(x => x.code).filter(Boolean))];
-      await Promise.all(codes.map(code => pushPost('/api/unsubscribe', {code, endpoint: sub.endpoint}).catch(() => {})));
+      await Promise.all(codes.map(code => { try { localStorage.removeItem(PUSH_SYNC_PREFIX + code); } catch {} return pushPost('/api/unsubscribe', {code, endpoint: sub.endpoint}).catch(() => {}); }));
       await sub.unsubscribe();
     }
   } catch {}
@@ -3941,7 +3969,7 @@ $('expForm').addEventListener('submit', ev => {
   const amount = parseAmount($('expAmount').value);
   const cat = (document.querySelector('#catPills input:checked')?.value || 'Vé / Khác').slice(0, 40);
   const payer = document.querySelector('#payerPills input:checked')?.value;
-  const split = [...document.querySelectorAll('#splitPills input:checked')].map(i => i.value).slice(0, 60);
+  const split = [...document.querySelectorAll('#splitPills input:checked')].map(i => i.value).slice(0, 150);
   if (!amount || amount > 10000000000) { toast('Enter a valid amount, e.g. 250000 or 250k'); $('expAmount').focus(); return; }
   if (!payer) { toast('Choose who paid'); return; }
   if (!split.length) { toast('Pick at least 1 person to split with'); return; }

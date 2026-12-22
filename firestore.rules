@@ -134,9 +134,9 @@ service cloud.firestore {
         && (!('photo' in data) || (data.photo is string && data.photo.size() <= 100000))
         && data.split is list
         && data.split.size() >= 1
-        && data.split.size() <= 60
+        && data.split.size() <= 150
         && data.split.join('').size() >= data.split.size()
-        && data.split.join('').size() <= 2400
+        && data.split.join('').size() <= 6000
         && data.date is string
         && data.date.size() <= 16
         && isValidTimestampNum(data.ts);
@@ -327,8 +327,12 @@ service cloud.firestore {
           && isValidMember(request.resource.data)
           && (canEditRoute(tripId)
             || (request.resource.data.get('role', '') == resource.data.get('role', '')
-              && request.resource.data.get('pos', 0) == resource.data.get('pos', 0)));
-        allow delete: if validTripId(tripId);
+              && request.resource.data.get('pos', 0) == resource.data.get('pos', 0)
+              && request.resource.data.get('by', '') == resource.data.get('by', '')));
+        // Owner and approved editors can remove anyone; others only members they created themselves.
+        allow delete: if validTripId(tripId)
+          && (canEditRoute(tripId)
+            || (signedIn() && resource.data.get('by', '') == request.auth.uid));
       }
 
       match /expenses/{expenseId} {
@@ -336,10 +340,16 @@ service cloud.firestore {
         allow create: if validTripId(tripId)
           && validDocId(expenseId)
           && isValidExpense(request.resource.data);
+        // Anyone can edit amounts/splits, but only owner/editors can change the creator stamp (by).
         allow update: if validTripId(tripId)
           && validDocId(expenseId)
-          && isValidExpense(request.resource.data);
-        allow delete: if validTripId(tripId);
+          && isValidExpense(request.resource.data)
+          && (canEditRoute(tripId)
+            || request.resource.data.get('by', '') == resource.data.get('by', ''));
+        // Owner and approved editors can delete any expense; others only expenses they logged themselves.
+        allow delete: if validTripId(tripId)
+          && (canEditRoute(tripId)
+            || (signedIn() && resource.data.get('by', '') == request.auth.uid));
       }
 
       match /stops/{stopId} {
