@@ -894,6 +894,49 @@
   .viewdlg img{display:block;max-width:100%;max-height:76vh;margin:0 auto;border-radius:12px;background:#fff}
   .vd-actions{display:flex;gap:8px;justify-content:center;margin-top:12px}
   .vd-actions .btn{text-decoration:none}
+
+  /* ===== v7.13: 6-tab bar, Settings tab, Dark mode ===== */
+  nav.tabs{width:min(548px,calc(100% - 14px));padding:5px}
+  nav.tabs .inner{gap:2px}
+  nav.tabs button{padding:7px 2px;font-size:10.5px;border-radius:16px}
+  nav.tabs button svg{width:20px;height:20px}
+  .set-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line2)}
+  .set-row:last-child{border-bottom:none;padding-bottom:0}
+  .set-row:first-of-type{padding-top:2px}
+  .set-lbl{min-width:0;flex:1}
+  .set-lbl strong{display:block;font-size:14px;font-weight:700}
+  .set-lbl span{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+  .set-seg{display:inline-flex;gap:3px;background:var(--soft2);padding:3px;border-radius:11px;flex:0 0 auto}
+  .set-seg button{border:none;background:none;padding:6px 10px;border-radius:8px;font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .set-seg button[aria-pressed="true"]{background:var(--card);color:var(--brand);box-shadow:var(--shadow-sm)}
+  .about-box{text-align:center;padding:8px 4px 2px}
+  .about-box img{width:min(170px,54%);height:auto;margin-bottom:8px}
+  .about-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}
+  .about-chip{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--soft2);color:var(--muted)}
+
+  html[data-theme="dark"],html[data-theme="dark"] body{color-scheme:dark}
+  html[data-theme="dark"]{
+    --bg:#121020; --card:#1C1930; --soft:#24203B; --soft2:#2C2747;
+    --line:#3A345B; --line2:#2B2645; --ink:#F3EFFA; --muted:#A79EC0;
+    --forest:#C4B5FD; --accent:#FFB02E; --ok:#4ADE80; --danger:#F87171;
+    --shadow:0 2px 10px rgba(0,0,0,.38); --shadow-sm:0 1px 4px rgba(0,0,0,.32);
+  }
+  html[data-theme="dark"] .day{color:#E6DEFA}
+  html[data-theme="dark"] .seg{background:rgba(255,255,255,.08)}
+  html[data-theme="dark"] .seg button[aria-selected="true"]{color:#FFB02E;background:#2A2545}
+  html[data-theme="dark"] .map-btn{background:#2E2650;color:#D8B4FE}
+  html[data-theme="dark"] .wx-tag{background:#1E2E4A;color:#93C5FD}
+  html[data-theme="dark"] .fuel-warn{background:#3A1D24;color:#FCA5A5;border-color:#7F1D1D}
+  html[data-theme="dark"] .adhoc-box,html[data-theme="dark"] .rail .stop-row.adhoc{background:linear-gradient(90deg,#332128,var(--card) 75%)}
+  html[data-theme="dark"] .trip-opt[aria-current="true"]{background:#2D2345}
+  html[data-theme="dark"] .transfer-wrap.paid .transfer{background:#182E24}
+  html[data-theme="dark"] .paid-btn.on{background:#183326;border-color:#2D6A4F;color:#4ADE80}
+  html[data-theme="dark"] .join-card,html[data-theme="dark"] .install-steps{background:linear-gradient(150deg,#252040,#2D2445);border-color:#3F3763}
+  html[data-theme="dark"] .join-card div{color:#D8B4FE}
+  html[data-theme="dark"] .day-start b{background:#332535;color:#FFB02E}
+  html[data-theme="dark"] .pos-badge{background:#332C54;color:#F3EFFA}
+  html[data-theme="dark"] .toast{background:#2F2A4D;color:#fff}
+  html[data-theme="dark"] .crew-alert{background:#231F3D}
 </style>
 </head>
 <body>
@@ -955,6 +998,9 @@
 
     <!-- TAB 5: CHỐT SỔ -->
     <section class="view" id="view-summary" aria-label="Settle up"></section>
+
+    <!-- TAB 6: CÀI ĐẶT -->
+    <section class="view" id="view-settings" aria-label="Settings"></section>
   </main>
 
   <section id="welcome" aria-label="Welcome">
@@ -1002,6 +1048,8 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h14v17l-3.5-2-3.5 2-3.5-2L5 21z"/><path d="M9 9h6M9 13h4"/></svg>Expenses</button>
       <button data-tab="summary">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 13l3.5-3.5M12 5V3M9 3h6"/></svg>Settle up</button>
+      <button data-tab="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 010 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>Settings</button>
     </div>
   </nav>
 </div>
@@ -1338,6 +1386,7 @@
 </dialog>
 
 <input type="file" id="kmlFile" multiple hidden>
+<input type="file" id="importAllFile" accept=".json,application/json" hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="crew-alert" id="crewAlert" role="alert" aria-live="assertive"></div>
 
@@ -1962,7 +2011,46 @@ const VI = {
  "Clear all {0} stops and departure times from this route?": "Xoá toàn bộ {0} điểm dừng và giờ xuất phát của lộ trình này?",
  "Route cleared": "Đã xoá toàn bộ lộ trình",
  "Replace current route (clear old stops)": "Thay thế toàn bộ lộ trình cũ (tải lại từ đầu)",
- "Import {0} points from {1} map layer(s) to replace the current {2} stops?": "Nhập {0} điểm từ {1} lớp bản đồ để thay thế {2} điểm dừng hiện tại?"
+ "Import {0} points from {1} map layer(s) to replace the current {2} stops?": "Nhập {0} điểm từ {1} lớp bản đồ để thay thế {2} điểm dừng hiện tại?",
+ "Settings": "Cài đặt",
+ "My profile (this device)": "Hồ sơ của tôi (máy này)",
+ "Display name in crew": "Tên hiển thị trong đoàn",
+ "Used for SOS alerts, polls, unplanned stops and edit requests.": "Dùng khi gửi SOS, tạo bình chọn, điểm phát sinh và xin quyền sửa.",
+ "Save": "Lưu",
+ "Fuel range alert": "Ngưỡng cảnh báo đổ xăng",
+ "Warn on route legs longer than this without a fuel stop.": "Cảnh báo trên lộ trình khi chạy quá số km này mà chưa đổ xăng.",
+ "Off": "Tắt",
+ "Appearance & language": "Giao diện & ngôn ngữ",
+ "Language": "Ngôn ngữ",
+ "Theme": "Chế độ hiển thị",
+ "Light": "Sáng",
+ "Dark": "Tối",
+ "Seasonal effects": "Hiệu ứng mùa lễ",
+ "Christmas, New Year & Tết decorations.": "Trang trí Noel, Năm mới và Tết.",
+ "Auto": "Tự động",
+ "Notifications & app": "Thông báo & ứng dụng",
+ "Crew alerts (Web Push)": "Thông báo đoàn (Web Push)",
+ "On — receiving live alerts": "Đang bật — nhận thông báo trực tiếp",
+ "Off — tap to turn on": "Đang tắt — bấm để bật",
+ "Blocked in browser settings": "Đang bị chặn trong cài đặt trình duyệt",
+ "Add to Home Screen on iPhone first": "Trên iPhone hãy thêm ra MH chính trước",
+ "Not supported on this browser": "Trình duyệt này chưa hỗ trợ",
+ "Home Screen app": "Ứng dụng màn hình chính",
+ "Installed as an app": "Đã cài ra màn hình chính",
+ "Install for full-screen & offline use": "Cài để mở toàn màn hình & dùng khi mất sóng",
+ "Data & updates": "Dữ liệu & cập nhật",
+ "Export all trips backup (.json)": "Sao lưu toàn bộ chuyến đi (.json)",
+ "Restore from backup (.json)": "Khôi phục từ file sao lưu (.json)",
+ "Check for updates / Refresh app": "Kiểm tra cập nhật / Làm mới app",
+ "Clears cached files and loads the newest version without losing your trips.": "Xoá bộ nhớ đệm và tải bản mới nhất, không mất dữ liệu chuyến đi.",
+ "Exported backup of {0} trip(s)": "Đã xuất file sao lưu {0} hành trình",
+ "Imported {0} trip(s) from backup": "Đã khôi phục {0} hành trình từ file sao lưu",
+ "Refreshing to latest version...": "Đang tải lại phiên bản mới nhất...",
+ "About": "Thông tin ứng dụng",
+ "Online": "Trực tuyến",
+ "Offline": "Mất sóng",
+ "Device": "Thiết bị",
+ "{0} trips": "{0} chuyến"
 };
 let lang = (() => {
   try {
@@ -2861,6 +2949,7 @@ function render(fromSnapshot = false) {
   renderMembersView(t);
   if (document.activeElement?.closest('#view-expenses')?.tagName !== 'INPUT') renderExpensesView(t, calc);
   renderSummaryView(t, calc);
+  if (document.activeElement?.closest('#view-settings')?.tagName !== 'INPUT') renderSettingsView(t);
 
   save();
 }
@@ -2933,11 +3022,12 @@ function renderRouteView(t, totalKm, doneStops) {
 
   const byDay = {};
   const fuelWarnMap = {};
+  const fuelLimit = getFuelWarnKm();
   let kmSinceFuel = 0;
   stops.forEach(s => {
     kmSinceFuel += Number(s.km) || 0;
     if (s.kind === 'fuel') kmSinceFuel = 0;
-    else if (kmSinceFuel >= 180) fuelWarnMap[s.id] = Math.round(kmSinceFuel);
+    else if (fuelLimit > 0 && kmSinceFuel >= fuelLimit) fuelWarnMap[s.id] = Math.round(kmSinceFuel);
     (byDay[s.day || 1] ||= []).push(s);
   });
   el.innerHTML = headHtml + Object.keys(byDay).sort((a, b) => a - b).map(day => {
@@ -5000,8 +5090,16 @@ function seasonText() {
   if (s.id === 'ny') return s.toNy > 1 ? L('🎆 {0} days until {1}', s.toNy, s.nyYear) : s.toNy === 1 ? L("🎆 New Year's Eve tonight!") : L('🎆 Happy New Year {0}!', s.nyYear);
   return s.toTet > 1 ? L('🧧 {0} days until Tết', s.toTet) : s.toTet === 1 ? L('🧧 Tết is tomorrow!') : L('🧧 Happy Lunar New Year – Year of the Goat {0}!', s.tetYear);
 }
-function applySeason() {
-  if (!SEASON) return;
+function clearSeason() {
+  delete document.documentElement.dataset.season;
+  document.querySelectorAll('.season-garland').forEach(x => x.remove());
+  $('seasonFx')?.remove();
+  const tc = document.querySelector('meta[name="theme-color"]');
+  if (tc) tc.content = getThemePref() === 'dark' ? '#121020' : '#2B2A5A';
+}
+function applySeason(silent = false) {
+  clearSeason();
+  if (!SEASON || getSeasonPref() === 'off') return;
   document.documentElement.dataset.season = SEASON.id;
   const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = SEASON_META[SEASON.id];
   const garland = () => { const g = document.createElement('div'); g.className = 'season-garland'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = '<b></b><b></b><b></b>'; return g; };
@@ -5030,7 +5128,7 @@ function applySeason() {
   }
   document.body.appendChild(fx);
   // countdown: one greeting toast each time the app is opened
-  setTimeout(() => toast(seasonText()), 1400);
+  if (!silent) setTimeout(() => toast(seasonText()), 1400);
 }
 
 /* ---------- v7.11: VietQR payments, receipt photos, weather, share cards ---------- */
@@ -5541,6 +5639,220 @@ document.addEventListener('submit', e => {
   }
 });
 
+/* ---------- v7.13: App Settings tab, Dark mode, Fuel threshold, Full Backup & Force Update ---------- */
+const APP_VERSION = 'v7.13.0';
+const THEME_KEY = 'ride-ledger-theme';
+const SEASON_PREF_KEY = 'ride-ledger-season';
+const FUEL_KM_KEY = 'ride-ledger-fuel-km';
+const FUEL_OPTS = [120, 150, 180, 250, 0];
+
+function getThemePref() { try { return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; } catch { return 'light'; } }
+function getSeasonPref() { try { return localStorage.getItem(SEASON_PREF_KEY) === 'off' ? 'off' : 'auto'; } catch { return 'auto'; } }
+function getFuelWarnKm() {
+  try {
+    const raw = localStorage.getItem(FUEL_KM_KEY);
+    if (raw === null) return 180;
+    const v = Number(raw);
+    return isFinite(v) && v >= 0 ? v : 180;
+  } catch { return 180; }
+}
+function applyTheme() {
+  const dark = getThemePref() === 'dark';
+  if (dark) document.documentElement.dataset.theme = 'dark';
+  else delete document.documentElement.dataset.theme;
+  if (!document.documentElement.dataset.season) {
+    const tc = document.querySelector('meta[name="theme-color"]');
+    if (tc) tc.content = dark ? '#121020' : '#2B2A5A';
+  }
+}
+
+function renderSettingsView(t) {
+  const el = $('view-settings');
+  if (!el) return;
+  let meName = ''; try { meName = localStorage.getItem(ME_KEY) || ''; } catch {}
+  const fuelKm = getFuelWarnKm();
+  const theme = getThemePref();
+  const sPref = getSeasonPref();
+  const realTrips = (state.trips || []).filter(x => !isBlankTrip(x)).length;
+  const uidShort = myUid() ? myUid().slice(0, 8) : '–';
+
+  let pushStatus = L('Not supported on this browser'), pushBtn = '';
+  if (pushSupported()) {
+    if (PUSH.on) {
+      pushStatus = L('On — receiving live alerts');
+      pushBtn = `<button type="button" class="btn sm ghost" id="setPushOffBtn">🔕 ${esc(L('Off'))}</button>`;
+    } else if (Notification.permission === 'denied') {
+      pushStatus = L('Blocked in browser settings');
+    } else if (t.code) {
+      pushStatus = L('Off — tap to turn on');
+      pushBtn = `<button type="button" class="btn sm" id="setPushOnBtn">🔔 ${esc(L('Turn on crew alerts'))}</button>`;
+    } else {
+      pushStatus = L('Off — tap to turn on');
+    }
+  } else if (pushNeedsInstall()) {
+    pushStatus = L('Add to Home Screen on iPhone first');
+  }
+
+  el.innerHTML = `
+    <div class="card">
+      <h2>${esc(L('My profile (this device)'))}</h2>
+      <form id="setMeForm" style="margin-bottom:14px">
+        <label class="field-label" for="setMeInput">${esc(L('Display name in crew'))}</label>
+        <div class="row">
+          <input class="input grow" id="setMeInput" maxlength="60" placeholder="${esc(L('Name or nickname, e.g. Tom'))}" value="${esc(meName)}" autocomplete="off">
+          <button class="btn" type="submit">${esc(L('Save'))}</button>
+        </div>
+        <div class="hint" style="margin-top:6px">${esc(L('Used for SOS alerts, polls, unplanned stops and edit requests.'))}</div>
+      </form>
+      <div>
+        <span class="field-label">${esc(L('Fuel range alert'))}</span>
+        <div class="pills">${FUEL_OPTS.map(km => `<label class="pill"><input type="radio" name="setFuelKm" value="${km}" ${fuelKm === km ? 'checked' : ''}><span>${km ? km + ' km' : esc(L('Off'))}</span></label>`).join('')}</div>
+        <div class="hint" style="margin-top:6px">${esc(L('Warn on route legs longer than this without a fuel stop.'))}</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>${esc(L('Appearance & language'))}</h2>
+      <div class="set-row">
+        <div class="set-lbl"><strong>${esc(L('Language'))}</strong></div>
+        <div class="set-seg">
+          <button type="button" data-set-lang="vi" aria-pressed="${lang === 'vi'}">Tiếng Việt</button>
+          <button type="button" data-set-lang="en" aria-pressed="${lang === 'en'}">English</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div class="set-lbl"><strong>${esc(L('Theme'))}</strong></div>
+        <div class="set-seg">
+          <button type="button" data-set-theme="light" aria-pressed="${theme === 'light'}">☀️ ${esc(L('Light'))}</button>
+          <button type="button" data-set-theme="dark" aria-pressed="${theme === 'dark'}">🌙 ${esc(L('Dark'))}</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div class="set-lbl"><strong>${esc(L('Seasonal effects'))}</strong><span>${esc(L('Christmas, New Year & Tết decorations.'))}</span></div>
+        <div class="set-seg">
+          <button type="button" data-set-season="auto" aria-pressed="${sPref === 'auto'}">${esc(L('Auto'))}</button>
+          <button type="button" data-set-season="off" aria-pressed="${sPref === 'off'}">${esc(L('Off'))}</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>${esc(L('Notifications & app'))}</h2>
+      <div class="set-row">
+        <div class="set-lbl"><strong>${esc(L('Crew alerts (Web Push)'))}</strong><span>${esc(pushStatus)}</span></div>
+        ${pushBtn}
+      </div>
+      <div class="set-row">
+        <div class="set-lbl"><strong>${esc(L('Home Screen app'))}</strong><span>${esc(standalone ? L('Installed as an app') : L('Install for full-screen & offline use'))}</span></div>
+        ${standalone ? '' : `<button type="button" class="btn sm ghost" id="setInstallBtn">${esc(L('Add to Home Screen'))}</button>`}
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>${esc(L('Data & updates'))}</h2>
+      <div class="stack">
+        <button type="button" class="btn ghost block" id="exportAllBtn">💾 ${esc(L('Export all trips backup (.json)'))}</button>
+        <button type="button" class="btn ghost block" id="importAllBtn">📥 ${esc(L('Restore from backup (.json)'))}</button>
+        <button type="button" class="btn block" id="forceUpdateBtn">🔄 ${esc(L('Check for updates / Refresh app'))}</button>
+      </div>
+      <div class="hint" style="margin-top:8px">${esc(L('Clears cached files and loads the newest version without losing your trips.'))}</div>
+    </div>
+
+    <div class="card">
+      <h2>${esc(L('About'))}</h2>
+      <div class="about-box">
+        <img src="icons/logo-full.png" alt="The Nomad Republic" loading="lazy">
+        <div style="font-weight:700;font-size:15px">Ride Ledger · ${APP_VERSION}</div>
+        <div class="about-meta">
+          <span class="about-chip">${isOnline ? '🟢 ' + esc(L('Online')) : '🟠 ' + esc(L('Offline'))}</span>
+          <span class="about-chip">${esc(L('{0} trips', realTrips))}</span>
+          <span class="about-chip">${esc(L('Device'))}: ${esc(uidShort)}</span>
+        </div>
+      </div>
+    </div>`;
+}
+
+document.addEventListener('submit', e => {
+  if (e.target.id === 'setMeForm') {
+    e.preventDefault();
+    const name = ($('setMeInput')?.value || '').trim().slice(0, 60);
+    if (!name) { toast('Enter your name first'); $('setMeInput')?.focus(); return; }
+    try { localStorage.setItem(ME_KEY, name); } catch {}
+    toast('Name saved');
+    const t = trip();
+    if (fb && t.code && myUid() && !isOwnerOf(t) && !myAccess(t)) registerSelf(t, name, true);
+  }
+});
+document.addEventListener('change', e => {
+  if (e.target.name === 'setFuelKm') {
+    const v = Number(e.target.value);
+    try { localStorage.setItem(FUEL_KM_KEY, String(isFinite(v) && v >= 0 ? v : 180)); } catch {}
+    render(true);
+  }
+});
+document.addEventListener('click', async e => {
+  const lBtn = e.target.closest('[data-set-lang]');
+  if (lBtn) { setLang(lBtn.dataset.setLang); return; }
+  const tBtn = e.target.closest('[data-set-theme]');
+  if (tBtn) {
+    try { localStorage.setItem(THEME_KEY, tBtn.dataset.setTheme); } catch {}
+    applyTheme(); renderSettingsView(trip()); return;
+  }
+  const sBtn = e.target.closest('[data-set-season]');
+  if (sBtn) {
+    try { localStorage.setItem(SEASON_PREF_KEY, sBtn.dataset.setSeason); } catch {}
+    applySeason(true); renderSettingsView(trip()); return;
+  }
+  if (e.target.closest('#setPushOnBtn')) { enablePush(); return; }
+  if (e.target.closest('#setPushOffBtn')) { disablePush(); return; }
+  if (e.target.closest('#setInstallBtn')) { triggerInstallAction(); return; }
+  if (e.target.closest('#exportAllBtn')) {
+    const real = (state.trips || []).filter(x => !isBlankTrip(x));
+    const json = JSON.stringify({app: 'chia-tien-tour', version: 4, exportedAt: Date.now(), trips: real}, null, 2);
+    const fname = 'ride-ledger-backup-' + today() + '.json';
+    const file = new File([json], fname, {type: 'application/json'});
+    if (navigator.canShare && navigator.canShare({files: [file]})) {
+      try { await navigator.share({files: [file], title: 'Ride Ledger Backup'}); return; } catch (err) { if (err.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = fname; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast(L('Exported backup of {0} trip(s)', real.length));
+    return;
+  }
+  if (e.target.closest('#importAllBtn')) { $('importAllFile').click(); return; }
+  if (e.target.closest('#forceUpdateBtn')) {
+    toast('Refreshing to latest version...');
+    try {
+      if ('caches' in window) { const keys = await caches.keys(); await Promise.all(keys.map(k => caches.delete(k))); }
+      if ('serviceWorker' in navigator) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); }
+    } catch {}
+    setTimeout(() => location.reload(), 300);
+    return;
+  }
+});
+$('importAllFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    const list = Array.isArray(data.trips) ? data.trips : (data.trip ? [data.trip] : (Array.isArray(data.members) ? [data] : null));
+    if (!list || !list.length) throw 0;
+    let added = 0;
+    list.forEach(src => {
+      if (!src || !Array.isArray(src.members)) return;
+      if (src.code && state.trips.some(x => x.code === src.code)) return;
+      state.trips.push(normalizeTrip({...src, id: uid()}));
+      added++;
+    });
+    if (!added) throw 0;
+    state.trips = state.trips.filter(x => !x.blank);
+    state.currentId = state.trips[state.trips.length - 1].id;
+    save(); render();
+    toast(L('Imported {0} trip(s) from backup', added));
+  } catch { toast("That file is not in this app's format"); }
+});
+
+applyTheme();
 applySeason();
 applyStaticLang();
 render(); go(trip().stops.length ? 'route' : 'expenses'); initFirebase(); refreshPushState();
