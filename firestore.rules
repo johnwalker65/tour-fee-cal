@@ -239,6 +239,37 @@ service cloud.firestore {
         && isValidTimestampNum(data.created);
     }
 
+    // Strict schema validator for /trips/{tripId}/settlements/{settlementId} (transfer paid check-off).
+    function isValidSettlement(data) {
+      return data.keys().hasAll(['paid', 'amount', 'at'])
+        && data.keys().hasOnly(['paid', 'amount', 'at', 'by'])
+        && data.paid is bool
+        && (data.amount is int || data.amount is float)
+        && data.amount >= 0
+        && data.amount <= 10000000000
+        && isValidTimestampNum(data.at)
+        && (!('by' in data) || (data.by is string && data.by.size() <= 128));
+    }
+
+    // Strict schema validator for /trips/{tripId}/polls/{pollId} (quick crew polls).
+    function isValidPoll(data) {
+      return data.keys().hasAll(['question', 'options', 'votes', 'closed', 'created'])
+        && data.keys().hasOnly(['question', 'options', 'votes', 'closed', 'by', 'created'])
+        && data.question is string
+        && data.question.size() >= 1
+        && data.question.size() <= 160
+        && data.options is list
+        && data.options.size() >= 2
+        && data.options.size() <= 8
+        && data.options.join('').size() >= data.options.size()
+        && data.options.join('').size() <= 640
+        && data.votes is map
+        && data.votes.size() <= 200
+        && data.closed is bool
+        && (!('by' in data) || (data.by is string && data.by.size() <= 60))
+        && isValidTimestampNum(data.created);
+    }
+
     // =========================================================================
     // Collection Rules
     // =========================================================================
@@ -399,6 +430,22 @@ service cloud.firestore {
           && validDocId(budgetId)
           && isValidBudget(request.resource.data);
         allow delete: if validTripId(tripId);
+      }
+
+      match /settlements/{settlementId} {
+        allow get, list: if validTripId(tripId);
+        allow create, update: if validTripId(tripId)
+          && validDocId(settlementId)
+          && isValidSettlement(request.resource.data);
+        allow delete: if validTripId(tripId);
+      }
+
+      match /polls/{pollId} {
+        allow get, list: if validTripId(tripId);
+        allow create, update: if validTripId(tripId)
+          && validDocId(pollId)
+          && isValidPoll(request.resource.data);
+        allow delete: if validTripId(tripId) && canEditRoute(tripId);
       }
     }
 

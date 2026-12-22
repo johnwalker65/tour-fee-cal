@@ -863,6 +863,34 @@
   .photo-row label.btn{cursor:pointer}
   dialog.viewdlg{border:none;padding:0;background:transparent;width:min(96vw,560px);max-height:94vh;margin:auto;color:#fff;overflow:visible}
   dialog.viewdlg::backdrop{background:rgba(10,10,20,.82)}
+  /* ===== v7.12: Paid check-off, Fuel range alert, SOS GPS, Rider Passport, Polls ===== */
+  .fuel-warn{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:#FEF2F2;color:var(--danger);border:1px solid #FBCFCB}
+  .transfer-wrap.paid .transfer{opacity:.68;border-left-color:var(--ok);background:#F0FAF3}
+  .transfer-wrap.paid .amt{text-decoration:line-through;color:var(--ok)}
+  .paid-btn{padding:6px 10px;border-radius:10px;font-size:12px;font-weight:700;border:1.5px solid var(--line);background:var(--card);color:var(--muted);min-height:34px;white-space:nowrap}
+  .paid-btn.on{background:#E7F6EC;border-color:#9AD6AE;color:var(--ok)}
+  .settle-pill{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--soft2);color:var(--forest)}
+  .settle-pill.all{background:#E7F6EC;color:var(--ok)}
+  .sos-btn{background:linear-gradient(135deg,#EF4444,#B91C1C);color:#fff;box-shadow:0 6px 14px rgba(185,28,28,.3)}
+  .sos-gps{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:11px 13px;margin-bottom:12px;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .sos-calls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .passport-card{background:linear-gradient(150deg,#2B2A5A 0%,#7A3668 72%,#C9577A 100%);color:#fff;border-radius:18px;padding:14px;margin-bottom:14px;box-shadow:0 10px 24px rgba(43,42,90,.24)}
+  .passport-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .passport-head strong{font-family:"Barlow Condensed",sans-serif;font-size:20px;letter-spacing:.03em}
+  .passport-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .passport-grid div{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:8px 9px}
+  .passport-grid b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:20px;line-height:1.1;font-variant-numeric:tabular-nums}
+  .passport-grid span{font-size:11px;color:rgba(255,255,255,.78)}
+  .poll-card{background:var(--card);border:1px solid var(--line2);border-radius:var(--r);padding:14px;margin-bottom:12px;box-shadow:var(--shadow-sm)}
+  .poll-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px}
+  .poll-head h3{margin:0;font-size:19px;line-height:1.2}
+  .poll-opt{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:10px 12px;margin-bottom:7px;border:1.5px solid var(--line);border-radius:12px;background:var(--soft);text-align:left;overflow:hidden;font-size:14px;font-weight:500}
+  .poll-opt:last-child{margin-bottom:0}
+  .poll-opt.mine{border-color:var(--brand);font-weight:700}
+  .poll-opt .poll-bar{position:absolute;left:0;top:0;bottom:0;background:rgba(238,106,28,.16);pointer-events:none;transition:width .2s}
+  .poll-opt.mine .poll-bar{background:rgba(238,106,28,.26)}
+  .poll-opt > span{position:relative;z-index:1}
+  .poll-pct{font-family:"Barlow Condensed",sans-serif;font-size:16px;font-weight:700;color:var(--accent);white-space:nowrap}
   .viewdlg img{display:block;max-width:100%;max-height:76vh;margin:0 auto;border-radius:12px;background:#fff}
   .vd-actions{display:flex;gap:8px;justify-content:center;margin-top:12px}
   .vd-actions .btn{text-decoration:none}
@@ -1259,6 +1287,7 @@
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="sheet-body">
+    <div id="passportBox"></div>
     <div id="tripList"></div>
     <form id="newTripForm" class="row" style="margin:6px 0 14px">
       <input class="input grow" id="newTripName" placeholder="New trip name" autocomplete="off" aria-label="New trip name">
@@ -1295,6 +1324,16 @@
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="sheet-body" id="installBody"></div>
+</dialog>
+
+<!-- Road SOS sheet -->
+<dialog class="sheet" id="sosSheet" aria-labelledby="sosSheetTitle">
+  <div class="sheet-head">
+    <h2 id="sosSheetTitle">Road SOS</h2>
+    <button type="button" class="icon-btn" data-close aria-label="Close">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="sheet-body" id="sosBody"></div>
 </dialog>
 
 <input type="file" id="kmlFile" multiple hidden>
@@ -1870,7 +1909,54 @@ const VI = {
  "1. Tap Safari's Share button at the bottom (or top) bar.": "1. Bấm nút Chia sẻ của Safari ở thanh dưới (hoặc góc trên).",
  "2. Scroll down and tap \"Add to Home Screen\", then tap Add.": "2. Kéo xuống chọn \"Thêm vào MH chính\" (Add to Home Screen) rồi bấm Thêm.",
  "Tip: Trip code {0} has been copied so you can paste it right after opening the icon.": "Mẹo: Đã sao chép sẵn mã hành trình {0} để bạn dán ngay khi mở biểu tượng app.",
- "Tap your browser's ⋮ menu and choose \"Add to Home screen\" or \"Install app\".": "Bấm menu ⋮ của trình duyệt rồi chọn \"Thêm vào màn hình chính\" hoặc \"Cài đặt ứng dụng\"."
+ "Tap your browser's ⋮ menu and choose \"Add to Home screen\" or \"Install app\".": "Bấm menu ⋮ của trình duyệt rồi chọn \"Thêm vào màn hình chính\" hoặc \"Cài đặt ứng dụng\".",
+ "{0}/{1} settled": "Đã xong {0}/{1}",
+ "All settled": "Đã tất toán hết",
+ "Paid": "Đã chuyển",
+ "Mark paid": "Đã trả?",
+ "Marked as paid": "Đã đánh dấu đã chuyển khoản",
+ "Marked as unpaid": "Đã bỏ đánh dấu chuyển khoản",
+ "{0} km since fuel": "{0} km chưa đổ xăng",
+ "Fuel alert": "Cảnh báo xăng",
+ "Road SOS": "Báo sự cố SOS",
+ "Locating GPS...": "Đang định vị GPS...",
+ "GPS ready (±{0}m)": "Đã lấy GPS (±{0}m)",
+ "GPS unavailable — you can still describe your location below.": "Không lấy được GPS — bạn vẫn có thể ghi rõ vị trí bên dưới.",
+ "Retry GPS": "Lấy lại GPS",
+ "What happened?": "Sự cố gì đang xảy ra?",
+ "Flat tire": "Thủng lốp / Xì bánh",
+ "Engine / chain trouble": "Hỏng xe / Đứt sên",
+ "Out of fuel": "Hết xăng",
+ "Crash / need help": "Ngã xe / Cần hỗ trợ gấp",
+ "Separated from crew": "Lạc đoàn",
+ "Extra details (milestone, landmark...)": "Mô tả thêm (cột mốc km, gần quán nào...)",
+ "Send SOS alert to crew": "Gửi cảnh báo SOS cho cả đoàn",
+ "Send GPS to group chat": "Gửi vị trí vào nhóm Zalo",
+ "SOS alert sent to the crew!": "Đã phát cảnh báo SOS tới cả đoàn!",
+ "🆘 SOS — {0}": "🆘 SOS — {0}",
+ "Rider Passport": "Hộ chiếu chạy cung",
+ "Trips": "Số cung",
+ "Total km": "Tổng km",
+ "Share": "Chia sẻ",
+ "🏍️ RIDER PASSPORT\nTrips: {0} | Distance: {1} km | Total spend: {2}": "🏍️ HỘ CHIẾU CHẠY CUNG\nSố cung đã đi: {0} | Tổng quãng đường: {1} km | Tổng chi tiêu: {2}",
+ "Polls ({0})": "Bình chọn ({0})",
+ "Create a quick poll": "Tạo bình chọn nhanh",
+ "Question (e.g. Da Lat or Mang Den?)": "Câu hỏi (vd: Chốt đi Đà Lạt hay Măng Đen?)",
+ "Option {0}": "Lựa chọn {0}",
+ "+ Option": "+ Lựa chọn",
+ "Create poll": "Tạo bình chọn",
+ "Enter a question and at least 2 options": "Nhập câu hỏi và ít nhất 2 lựa chọn",
+ "Poll created": "Đã tạo bình chọn",
+ "Delete this poll?": "Xoá bình chọn này?",
+ "Poll deleted": "Đã xoá bình chọn",
+ "No polls yet": "Chưa có bình chọn nào",
+ "Ask the crew to vote on dates, homestays or routes instead of scrolling through hundreds of chat messages.": "Tạo bình chọn để cả đoàn bấm chốt ngày chạy, homestay hay quán ăn mà không lo trôi tin nhắn Zalo.",
+ "{0} votes": "{0} phiếu",
+ "Close poll": "Chốt bình chọn",
+ "Reopen": "Mở lại",
+ "Closed": "Đã chốt",
+ "Vote saved": "Đã ghi nhận bình chọn",
+ "Poll closed": "Đã chốt bình chọn"
 };
 let lang = (() => {
   try {
@@ -1990,6 +2076,8 @@ const normalizeTrip = raw => ({
   budgets: Array.isArray(raw.budgets) ? raw.budgets : [],
   days: Array.isArray(raw.days) ? raw.days : [],
   access: Array.isArray(raw.access) ? raw.access : [],
+  settlements: Array.isArray(raw.settlements) ? raw.settlements : [],
+  polls: Array.isArray(raw.polls) ? raw.polls : [],
   ownerUid: String(raw.ownerUid || ''),
   blank: !!raw.blank,
   created: Number(raw.created) || Date.now()
@@ -2092,12 +2180,13 @@ function updateSyncPill() {
   if (anyPending) {
     btn.classList.add('pending');
     lbl.textContent = L(!isOnline ? 'Offline {0}' : 'Syncing {0}', t.code);
-  } else {
+  } else if (prepSub === 'rooms') {
     btn.classList.add('live');
     lbl.textContent = t.code;
   }
   if ($('syncSheet').open) renderSyncSheet();
   if ($('installSheet').open) renderInstallSheet();
+  if ($('sosSheet').open) renderSosSheet();
 }
 
 function stopSync() {
@@ -2219,6 +2308,31 @@ function cleanBudgetDoc(b) {
     created: Number(b.created) || Date.now()
   };
 }
+function cleanSettlementDoc(s) {
+  return {
+    paid: Boolean(s.paid),
+    amount: Math.min(10000000000, Math.max(0, Math.round(Number(s.amount) || 0))),
+    at: Number(s.at) || Date.now(),
+    ...(s.by ? {by: String(s.by).slice(0, 128)} : {})
+  };
+}
+function cleanPollDoc(p) {
+  const opts = (Array.isArray(p.options) ? p.options : []).map(x => String(x || '').trim().slice(0, 80)).filter(Boolean).slice(0, 8);
+  const votes = {};
+  if (p.votes && typeof p.votes === 'object') {
+    Object.entries(p.votes).slice(0, 200).forEach(([k, v]) => {
+      if (k && typeof v === 'number' && v >= 0 && v < opts.length) votes[String(k).slice(0, 128)] = v;
+    });
+  }
+  return {
+    question: String(p.question || 'Poll').trim().slice(0, 160) || 'Poll',
+    options: opts.length >= 2 ? opts : ['Yes', 'No'],
+    votes,
+    closed: Boolean(p.closed),
+    ...(String(p.by || '').trim() ? {by: String(p.by).trim().slice(0, 60)} : {}),
+    created: Number(p.created) || Date.now()
+  };
+}
 
 function attachSync(code) {
   if (!fb || !code) { stopSync(); updateSyncPill(); return; }
@@ -2276,6 +2390,8 @@ function attachSync(code) {
   watchCol('budgets', 'budgets', (a, b) => (a.created || 0) - (b.created || 0));
   watchCol('days', 'days', (a, b) => (a.day || 0) - (b.day || 0), checkDayAlerts);
   watchCol('access', 'access', (a, b) => (a.created || 0) - (b.created || 0), onAccessSnap);
+  watchCol('settlements', 'settlements', null);
+  watchCol('polls', 'polls', (a, b) => (b.created || 0) - (a.created || 0));
 }
 
 /* ---------- Unplanned stops: crew alerts ---------- */
@@ -2497,7 +2613,7 @@ async function pushTripMeta(t) {
 const WRITE_CHUNK = 400;
 async function uploadFullTripToCloud(t, code) {
   if (!fb) { toast('Sync is still loading, try again in 2 seconds'); return false; }
-  const keep = ['ownerUid', 'access', 'members', 'expenses', 'stops', 'gears', 'rooms', 'budgets', 'days'];
+  const keep = ['ownerUid', 'access', 'members', 'expenses', 'stops', 'gears', 'rooms', 'budgets', 'days', 'settlements', 'polls'];
   const backup = JSON.stringify(Object.fromEntries(keep.map(k => [k, t[k]])));
   t.ownerUid = fb.uid || '';
   t.access = [];
@@ -2516,6 +2632,8 @@ async function uploadFullTripToCloud(t, code) {
   t.gears.forEach(g => rest.push([ref('gears', g.id), cleanGearDoc(g)]));
   t.rooms.forEach(r => rest.push([ref('rooms', r.id), cleanRoomDoc(r)]));
   t.budgets.forEach(x => rest.push([ref('budgets', x.id), cleanBudgetDoc(x)]));
+  (t.settlements || []).forEach(x => rest.push([ref('settlements', x.id), cleanSettlementDoc(x)]));
+  (t.polls || []).forEach(x => rest.push([ref('polls', x.id), cleanPollDoc(x)]));
   const batches = [head];
   for (let i = 0; i < rest.length; i += WRITE_CHUNK) batches.push(rest.slice(i, i + WRITE_CHUNK));
 
@@ -2788,6 +2906,7 @@ function renderRouteView(t, totalKm, doneStops) {
       <div class="route-actions">
         ${t.code ? '' : `<button class="btn sm" id="openSyncBtn">🔗 ${L('Create trip code')}</button>`}
         <button class="btn sm" id="adhocStopBtn">🚧 ${L('Unplanned stop')}</button>
+        <button class="btn sm sos-btn" id="sosOpenBtn">🆘 SOS</button>
         ${pushControlHtml(t)}
       </div>
       ${t.code && !canEditRoute(t) ? `<div class="viewer-note">🔒 <span>${L('View only. The owner decides who can edit the route.')}</span></div>` : ''}
@@ -2806,7 +2925,14 @@ function renderRouteView(t, totalKm, doneStops) {
   }
 
   const byDay = {};
-  stops.forEach(s => (byDay[s.day || 1] ||= []).push(s));
+  const fuelWarnMap = {};
+  let kmSinceFuel = 0;
+  stops.forEach(s => {
+    kmSinceFuel += Number(s.km) || 0;
+    if (s.kind === 'fuel') kmSinceFuel = 0;
+    else if (kmSinceFuel >= 180) fuelWarnMap[s.id] = Math.round(kmSinceFuel);
+    (byDay[s.day || 1] ||= []).push(s);
+  });
   el.innerHTML = headHtml + Object.keys(byDay).sort((a, b) => a - b).map(day => {
     const list = byDay[day];
     const dayKm = list.reduce((sum, x) => sum + (Number(x.km) || 0), 0);
@@ -2815,6 +2941,7 @@ function renderRouteView(t, totalKm, doneStops) {
       <div class="list rail">${list.map(s => {
         const k = STOP_KINDS.find(x => x.id === s.kind) || STOP_KINDS[0];
         const mUrl = mapsHref(s.place);
+        const fWarn = fuelWarnMap[s.id];
         return `<div class="stop-row ${s.done ? 'done' : ''} ${s.adhoc ? 'adhoc' : ''}">
           <button class="check-btn ${s.done ? 'on' : ''}" data-toggle-stop="${esc(s.id)}" aria-label="${esc(L('Mark stop as done'))}">${ICONS.check}</button>
           <div class="stop-body" data-edit-stop="${esc(s.id)}">
@@ -2823,6 +2950,7 @@ function renderRouteView(t, totalKm, doneStops) {
               ${s.time ? `<span class="time-tag">${esc(s.time)}</span>` : ''}
               <span class="kind-tag">${esc(L(k.label))}</span>
               ${s.km ? `<span class="km-tag">+${Number(s.km)} km</span>` : ''}
+              ${fWarn ? `<span class="fuel-warn">⛽ ${esc(L('{0} km since fuel', fWarn))}</span>` : ''}
               ${wxTagHtml(t, s, +day)}
             </div>
             <div class="stop-title">${esc(s.title)}</div>
@@ -2842,6 +2970,7 @@ function renderPrepView(t) {
   const el = $('view-prep');
   const gears = t.gears || [];
   const rooms = t.rooms || [];
+  const polls = t.polls || [];
   const doneGears = gears.filter(g => g.done).length;
   const assignedInRooms = new Set();
   rooms.forEach(r => (r.members || []).forEach(id => assignedInRooms.add(id)));
@@ -2851,6 +2980,7 @@ function renderPrepView(t) {
     <div class="seg" role="tablist">
       <button role="tab" data-prep-sub="gear" aria-selected="${prepSub === 'gear'}">${esc(L('Gear & Bike ({0}/{1})', doneGears, gears.length))}</button>
       <button role="tab" data-prep-sub="rooms" aria-selected="${prepSub === 'rooms'}">${esc(L('Rooms ({0})', rooms.length))}</button>
+      <button role="tab" data-prep-sub="polls" aria-selected="${prepSub === 'polls'}">${esc(L('Polls ({0})', polls.length))}</button>
     </div>`;
 
   if (prepSub === 'gear') {
@@ -2898,7 +3028,7 @@ function renderPrepView(t) {
       ${gears.length
         ? renderGearGroup('team', L('Shared group gear')) + renderGearGroup('bike', L('Bike check & personal gear'))
         : `<div class="empty">${ICONS.wrench}<strong>${L('The gear checklist is empty')}</strong>${L('Tap <b>+ Biker preset</b> above to load 8 essentials (tire repair, electric pump, first aid, oil and brakes...) and assign who carries what.')}</div>`}`;
-  } else {
+  } else if (prepSub === 'rooms') {
     el.innerHTML = switchHtml + `
       <div class="card">
         <div class="card-head">
@@ -2928,6 +3058,8 @@ function renderPrepView(t) {
           </div>
         </div>`;
       }).join('') : `<div class="empty">${ICONS.camp}<strong>${L('No overnight rooms yet')}</strong>${t.members.length ? L('Tap <b>Auto-pair (2 per room)</b> to split pairs fast, or create rooms yourself.') : L('Add your crew in the Crew tab first.')}</div>`}`;
+  } else {
+    el.innerHTML = switchHtml + renderPollsHtml(t);
   }
 }
 
@@ -3124,7 +3256,7 @@ function renderExpensesView(t, calc) {
             </div>`;
           }).join('')}
         </div>`);
-  } else {
+  } else if (prepSub === 'rooms') {
     const pct = budgetTotal > 0 ? Math.round(total / budgetTotal * 100) : 0;
     const diff = budgetTotal - total;
     el.innerHTML = segHtml + `
@@ -3195,7 +3327,7 @@ function renderSummaryView(t, calc) {
       <div class="muted">${L('Treasurer <b>{0}</b> collected <b>{1}</b>, spent <b>{2}</b> from the fund, so the fund now {3}. This balance is already included in the transfers below, so one round of payments settles everything!', esc(nameOf(treasId, t)), fmt(fundCollected), fmt(fundSpent), fundRemaining >= 0 ? L('has a surplus of <b style="color:var(--ok)">{0}</b>', fmt(fundRemaining)) : L('is short by <b style="color:var(--danger)">{0}</b>', fmt(-fundRemaining)))}</div>
     </div>` : ''}
 
-    <div class="card"><h2>${L('Final transfers')}</h2>
+    <div class="card"><div class="card-head"><h2>${L('Final transfers')}</h2>${tr.length ? (() => { const doneCnt = tr.filter(x => isTransferPaid(x, t)).length; return `<span class="settle-pill ${doneCnt === tr.length ? 'all' : ''}">${doneCnt === tr.length ? '✓ ' + esc(L('All settled')) : esc(L('{0}/{1} settled', doneCnt, tr.length))}</span>`; })() : ''}</div>
       ${(!t.expenses.length && !fundCollected) ? `<div class="muted">${L('Log some expenses and the app will work out the fewest transfers here.')}</div>`
         : tr.length ? tr.map(x => transferHtml(x, t)).join('') + qrHint(tr, t)
         : `<div class="ok">${L('Everyone is square, nobody owes anyone.')}</div>`}
@@ -3232,7 +3364,7 @@ function updateFab() {
     fab.hidden = false;
     fab.textContent = L('+ Expense');
     fab.setAttribute('aria-label', L('Log an expense'));
-  } else {
+  } else if (prepSub === 'rooms') {
     fab.hidden = true;
   }
 }
@@ -3303,7 +3435,7 @@ function renderSyncSheet() {
           <button class="btn ghost" type="submit">${L('Join')}</button>
         </form>
       </div>`;
-  } else {
+  } else if (prepSub === 'rooms') {
     const url = shareUrl(t.code);
     const anyPending = !isOnline || !fb || Object.values(pendingState).some(Boolean);
     body.innerHTML = `
@@ -3444,7 +3576,7 @@ $('stopForm').addEventListener('submit', ev => {
   if (editingStopId) {
     obj = t.stops.find(x => x.id === editingStopId);
     if (obj) Object.assign(obj, data);
-  } else {
+  } else if (prepSub === 'rooms') {
     obj = {id: uid(), done: false, created: Date.now(), ...data};
     t.stops.push(obj);
   }
@@ -3863,7 +3995,7 @@ $('roomForm').addEventListener('submit', ev => {
   if (editingRoomId) {
     roomObj = t.rooms.find(x => x.id === editingRoomId);
     if (roomObj) Object.assign(roomObj, {name, note, members: chosen});
-  } else {
+  } else if (prepSub === 'rooms') {
     roomObj = {id: uid(), name, note, members: chosen, created: Date.now()};
     t.rooms.push(roomObj);
   }
@@ -3979,7 +4111,7 @@ $('expForm').addEventListener('submit', ev => {
   if (editingId) {
     expObj = t.expenses.find(x => x.id === editingId);
     if (expObj) Object.assign(expObj, {desc, amount, payer, cat, split, date});
-  } else {
+  } else if (prepSub === 'rooms') {
     expObj = {id: uid(), ts: Date.now(), desc, amount, payer, cat, split, date, ...(myUid() ? {by: myUid()} : {})};
     t.expenses.push(expObj);
   }
@@ -4285,6 +4417,7 @@ async function shareText(text, copyFallback = text) {
 /* ---------- Trips Management ---------- */
 function openTrips() {
   const t = trip();
+  renderPassportBox();
   $('tripList').innerHTML = [...state.trips].sort((a, b) => b.created - a.created).map(x => {
     const {total, budgetTotal} = compute(x);
     const km = (x.stops || []).reduce((s, st) => s + (Number(st.km) || 0), 0);
@@ -4492,7 +4625,7 @@ async function triggerInstallAction() {
       $('installBtn').hidden = true;
       if ($('installSheet').open) $('installSheet').close();
       toast('App added to your home screen!');
-    } else {
+    } else if (prepSub === 'rooms') {
       snoozeInstallPrompt();
       if ($('installSheet').open) $('installSheet').close();
     }
@@ -4724,7 +4857,7 @@ document.addEventListener('click', e => { if (e.target.closest('#importKmlBtn'))
 /* ---------- Language switch (EN / VI) ---------- */
 const STATIC_SKIP = '#tripTitle,#syncLabel,#gaugeRouteLbl,#gaugeRouteVal,#gaugeTotalLbl,#gaugeTotal,#gaugePerLbl,#gaugePer,#amountPreview,#deleteTripBtn,' +
   '#daySheetTitle,#dayHint,#stopSheetTitle,#stopSave,#expSheetTitle,#expSave,#roomSheetTitle,#syncBody,#tripList,#memberList,#catPills,#payerPills,#splitPills,' +
-  '#importSummary,#welcomeTitle,#meSheetTitle,#joinName,#joinCounts,#mePills,#meSeat,#meJoinBtn,#meLater,#stopKindPills,#memRolePills,#memRoleHint,#roomMemberPills,#memSeatPills,#memSeatHint,#memberSeat,#langBtn,#fab,#toast,#installSheetTitle,#installBody,#expPhotoAdd';
+  '#importSummary,#welcomeTitle,#meSheetTitle,#joinName,#joinCounts,#mePills,#meSeat,#meJoinBtn,#meLater,#stopKindPills,#memRolePills,#memRoleHint,#roomMemberPills,#memSeatPills,#memSeatHint,#memberSeat,#langBtn,#fab,#toast,#installSheetTitle,#installBody,#expPhotoAdd,#passportBox,#sosSheetTitle,#sosBody';
 function applyStaticLang() {
   document.documentElement.lang = lang;
   document.title = L('Ride Ledger - Biker Trip Planner & Expense Splitter');
@@ -4765,6 +4898,7 @@ function setLang(next) {
   syncPushSub(trip().code);
   if ($('syncSheet').open) renderSyncSheet();
   if ($('installSheet').open) renderInstallSheet();
+  if ($('sosSheet').open) renderSosSheet();
 }
 $('langBtn').addEventListener('click', () => setLang(lang === 'vi' ? 'en' : 'vi'));
 $('welcomeLang').addEventListener('click', () => setLang(lang === 'vi' ? 'en' : 'vi'));
@@ -4867,8 +5001,9 @@ function qrUrl(bi, amount, tripName) {
 }
 function transferHtml(x, t) {
   const to = t.members.find(m => m.id === x.to), bi = to && bankInfo(to.bank), key = x.from + '>' + x.to, open = qrOpen.has(key);
-  return `<div class="transfer-wrap"><div class="transfer"><span><b>${esc(nameOf(x.from, t))}</b><span class="verb">${L('pays')}</span><b>${esc(nameOf(x.to, t))}</b></span>
-    <span class="transfer-right"><span class="amt">${fmt(x.amount)}</span>${bi ? `<button type="button" class="btn sm ghost" data-qr="${esc(key)}" aria-expanded="${open}">QR</button>` : ''}</span></div>
+  const paid = isTransferPaid(x, t), sKey = settlementKey(x.from, x.to);
+  return `<div class="transfer-wrap ${paid ? 'paid' : ''}"><div class="transfer"><span><b>${esc(nameOf(x.from, t))}</b><span class="verb">${L('pays')}</span><b>${esc(nameOf(x.to, t))}</b></span>
+    <span class="transfer-right"><span class="amt">${fmt(x.amount)}</span><button type="button" class="paid-btn ${paid ? 'on' : ''}" data-paid="${esc(sKey)}" data-paid-amt="${Math.round(x.amount)}">${paid ? '✓ ' + esc(L('Paid')) : esc(L('Mark paid'))}</button>${bi ? `<button type="button" class="btn sm ghost" data-qr="${esc(key)}" aria-expanded="${open}">QR</button>` : ''}</span></div>
     ${bi && open ? `<div class="qr-panel"><img src="${esc(qrUrl(bi, x.amount, t.name))}" alt="VietQR ${esc(nameOf(x.to, t))}" width="270" height="270">
       <div class="qr-meta">${L('Scan with your banking app')}<br>${esc(bi.name)} · <span class="qr-acct">${esc(bi.acc)}</span>
       <button type="button" class="link-btn" data-copy-acct="${esc(bi.acc)}">${L('Copy account number')}</button></div></div>` : ''}</div>`;
@@ -5023,7 +5158,7 @@ async function makeCard(kind) {
       ctx.textAlign = 'right'; ctx.font = font(700, 44); ctx.fillStyle = '#B8430C'; ctx.fillText(fmt(x.amount), W - P - 26, ry + 62); ctx.textAlign = 'left';
     });
     if (more > 0) { ctx.fillStyle = '#6A6378'; ctx.font = font(500, 32); ctx.fillText(L('+ {0} more transfers', more), P, y + shown.length * 108 + 40); }
-  } else {
+  } else if (prepSub === 'rooms') {
     const doneKm = (t.stops || []).filter(s => s.done).reduce((a, s) => a + (Number(s.km) || 0), 0);
     const allKm = (t.stops || []).reduce((a, s) => a + (Number(s.km) || 0), 0);
     const doneStops = (t.stops || []).filter(s => s.done).length;
@@ -5075,6 +5210,289 @@ document.addEventListener('error', e => {
   const el = e.target;
   if (el && el.matches && el.matches('.qr-panel img')) { const d = document.createElement('div'); d.className = 'hint'; d.textContent = L('QR could not load. Check your connection.'); el.replaceWith(d); }
 }, true);
+
+/* ---------- v7.12: Settlement check-off, Road SOS GPS, Rider Passport, Crew Polls ---------- */
+const settlementKey = (from, to) => String(from + '_' + to).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+function isTransferPaid(x, t = trip()) {
+  const k = settlementKey(x.from, x.to);
+  const rec = (t.settlements || []).find(s => s.id === k);
+  return !!(rec && rec.paid && Math.abs((Number(rec.amount) || 0) - x.amount) < 100);
+}
+function toggleTransferPaid(sKey, amount) {
+  const t = trip();
+  t.settlements = t.settlements || [];
+  let rec = t.settlements.find(s => s.id === sKey);
+  const nextPaid = !(rec && rec.paid && Math.abs((Number(rec.amount) || 0) - amount) < 100);
+  const docObj = {id: sKey, paid: nextPaid, amount: Math.round(amount), at: Date.now(), by: myUid() || ''};
+  if (rec) Object.assign(rec, docObj); else t.settlements.push(docObj);
+  render(true);
+  toast(nextPaid ? 'Marked as paid' : 'Marked as unpaid');
+  if (fb && t.code) fb.setDoc(fb.doc(fb.db, 'trips', t.code, 'settlements', sKey), cleanSettlementDoc(docObj));
+}
+
+/* Rider Passport (multi-trip personal stats) */
+function passportStats() {
+  const real = (state.trips || []).filter(x => !isBlankTrip(x));
+  let km = 0, spend = 0;
+  real.forEach(x => {
+    const doneKm = (x.stops || []).filter(s => s.done).reduce((a, s) => a + (Number(s.km) || 0), 0);
+    const allKm = (x.stops || []).reduce((a, s) => a + (Number(s.km) || 0), 0);
+    km += doneKm || allKm;
+    spend += compute(x).total;
+  });
+  return {trips: real.length, km: Math.round(km), spend};
+}
+function renderPassportBox() {
+  const box = $('passportBox');
+  if (!box) return;
+  const st = passportStats();
+  if (!st.trips) { box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="passport-card">
+    <div class="passport-head">
+      <strong>🏁 ${esc(L('Rider Passport'))}</strong>
+      <button type="button" class="btn sm ghost" id="sharePassportBtn" style="background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.3)">${esc(L('Share'))}</button>
+    </div>
+    <div class="passport-grid">
+      <div><b>${st.trips}</b><span>${esc(L('Trips'))}</span></div>
+      <div><b>${numLoc(st.km)}</b><span>${esc(L('Total km'))}</span></div>
+      <div><b>${fmt(st.spend)}</b><span>${esc(L('Total spent'))}</span></div>
+    </div>
+  </div>`;
+}
+
+/* Road SOS with 1-tap GPS + Crew Push + Lead/Sweep quick call */
+const SOS_REASONS = ['Flat tire', 'Engine / chain trouble', 'Out of fuel', 'Crash / need help', 'Separated from crew'];
+let sosState = {lat: null, lng: null, acc: null, status: 'idle', reason: SOS_REASONS[0], note: ''};
+function fetchSosGps() {
+  if (!navigator.geolocation) { sosState.status = 'err'; renderSosSheet(); return; }
+  sosState.status = 'loading';
+  renderSosSheet();
+  navigator.geolocation.getCurrentPosition(pos => {
+    sosState.lat = pos.coords.latitude;
+    sosState.lng = pos.coords.longitude;
+    sosState.acc = Math.round(pos.coords.accuracy || 0);
+    sosState.status = 'ok';
+    if ($('sosSheet').open) renderSosSheet();
+  }, () => {
+    sosState.status = 'err';
+    if ($('sosSheet').open) renderSosSheet();
+  }, {enableHighAccuracy: true, timeout: 10000, maximumAge: 15000});
+}
+function renderSosSheet() {
+  const t = trip();
+  $('sosSheetTitle').textContent = '🆘 ' + L('Road SOS');
+  const lead = t.members.find(m => m.role === 'Lead dẫn đoàn' && m.phone);
+  const sweep = t.members.find(m => m.role === 'Chốt đoàn' && m.phone);
+  const calls = [lead, sweep].filter(Boolean);
+  const gpsText = sosState.status === 'ok'
+    ? `📍 ${sosState.lat.toFixed(5)}, ${sosState.lng.toFixed(5)} · ${L('GPS ready (±{0}m)', sosState.acc)}`
+    : sosState.status === 'loading' ? `🛰️ ${L('Locating GPS...')}`
+    : `⚠️ ${L('GPS unavailable — you can still describe your location below.')}`;
+  const noteVal = $('sosNoteInput') ? $('sosNoteInput').value : sosState.note;
+  $('sosBody').innerHTML = `
+    ${calls.length ? `<div class="sos-calls">${calls.map(m => {
+      const tel = String(m.phone).replace(/[^\d+]/g, '');
+      return `<a class="call-btn" href="tel:${esc(tel)}">${ICONS.phone}${esc(L('Call {0}', m.name))} (${esc(L(ROLES.find(r => r.id === m.role)?.label || m.role))})</a>`;
+    }).join('')}</div>` : ''}
+    <div class="sos-gps"><span>${esc(gpsText)}</span><button type="button" class="btn sm ghost" id="sosRetryGps">${esc(L('Retry GPS'))}</button></div>
+    <div class="field">
+      <span class="field-label">${esc(L('What happened?'))}</span>
+      <div class="pills">${SOS_REASONS.map(r => pill('radio', 'sosReason', r, esc(L(r)), r === sosState.reason)).join('')}</div>
+    </div>
+    <div class="field">
+      <input class="input" id="sosNoteInput" maxlength="200" placeholder="${esc(L('Extra details (milestone, landmark...)'))}" value="${esc(noteVal)}" autocomplete="off">
+    </div>
+    <div class="stack">
+      <button type="button" class="btn block sos-btn" id="sosSendBtn">🆘 ${esc(L('Send SOS alert to crew'))}</button>
+      <button type="button" class="btn ghost block" id="sosShareChatBtn">${esc(L('Send GPS to group chat'))}</button>
+    </div>`;
+}
+function buildSosText() {
+  const t = trip();
+  const reason = document.querySelector('#sosBody input[name="sosReason"]:checked')?.value || sosState.reason;
+  const note = ($('sosNoteInput')?.value || '').trim();
+  const gpsLink = sosState.status === 'ok' ? `https://www.google.com/maps/search/?api=1&query=${sosState.lat.toFixed(6)},${sosState.lng.toFixed(6)}` : '';
+  let me = ''; try { me = localStorage.getItem(ME_KEY) || ''; } catch {}
+  let txt = L('🆘 SOS — {0}', L(reason));
+  if (me) txt += `\n${L('Added by {0}', me)}`;
+  if (note) txt += `\n${note}`;
+  if (gpsLink) txt += `\n📍 ${gpsLink}`;
+  if (t.code) txt += `\n🔗 ${shareUrl(t.code)}`;
+  return {reason, note, gpsLink, me, txt};
+}
+function sendSosAlert() {
+  const t = trip();
+  const {reason, note, gpsLink, me} = buildSosText();
+  const maxDay = (t.stops || []).reduce((m, x) => Math.max(m, Number(x.day) || 1), 1);
+  const stopObj = {
+    id: uid(), done: false, created: Date.now(),
+    day: todayDayNo(t, maxDay),
+    time: new Date().toTimeString().slice(0, 5),
+    kind: reason === 'Out of fuel' ? 'fuel' : 'run',
+    title: ('🆘 SOS: ' + L(reason)).slice(0, 160),
+    km: 0,
+    place: gpsLink.slice(0, 300),
+    note: note.slice(0, 300),
+    adhoc: true,
+    by: me.slice(0, 60)
+  };
+  t.stops.push(stopObj);
+  markSeen(t.code, stopObj.id);
+  $('sosSheet').close();
+  render(true); go('route');
+  toast('SOS alert sent to the crew!');
+  if (fb && t.code) {
+    fb.setDoc(fb.doc(fb.db, 'trips', t.code, 'stops', stopObj.id), cleanStopDoc(stopObj));
+    sendPush(t.code, 'sos-' + stopObj.id, () => ({
+      title: L('🆘 SOS — {0}', L(reason)),
+      body: [me ? L('Added by {0}', me) : '', note, gpsLink ? 'Maps GPS' : ''].filter(Boolean).join(' · ')
+    }));
+  }
+}
+
+/* Quick Crew Polls (Prep -> Polls) */
+const POLL_VOTER_KEY = 'ride-ledger-voter';
+function pollVoterId() {
+  const u = myUid();
+  if (u) return u;
+  try {
+    let v = localStorage.getItem(POLL_VOTER_KEY);
+    if (!v) { v = 'v_' + uid(); localStorage.setItem(POLL_VOTER_KEY, v); }
+    return v;
+  } catch { return 'v_local'; }
+}
+let pollDraftOpts = 2;
+function renderPollsHtml(t) {
+  const polls = [...(t.polls || [])].sort((a, b) => (b.created || 0) - (a.created || 0));
+  const vid = pollVoterId();
+  const edit = canEditRoute(t);
+  const formHtml = `<div class="card">
+    <h2>${esc(L('Create a quick poll'))}</h2>
+    <form id="pollForm">
+      <div class="field" style="margin-bottom:8px">
+        <input class="input" id="pollQuestion" maxlength="160" placeholder="${esc(L('Question (e.g. Da Lat or Mang Den?)'))}" autocomplete="off">
+      </div>
+      <div id="pollOptInputs" class="stack" style="margin-bottom:10px">
+        ${Array.from({length: pollDraftOpts}, (_, i) => `<input class="input poll-opt-in" maxlength="80" placeholder="${esc(L('Option {0}', i + 1))}" autocomplete="off">`).join('')}
+      </div>
+      <div class="row">
+        ${pollDraftOpts < 6 ? `<button type="button" class="btn sm ghost" id="addPollOptBtn">${esc(L('+ Option'))}</button>` : ''}
+        <button type="submit" class="btn grow">${esc(L('Create poll'))}</button>
+      </div>
+    </form>
+  </div>`;
+  if (!polls.length) {
+    return formHtml + `<div class="empty"><strong>${esc(L('No polls yet'))}</strong>${esc(L('Ask the crew to vote on dates, homestays or routes instead of scrolling through hundreds of chat messages.'))}</div>`;
+  }
+  return formHtml + polls.map(p => {
+    const votes = p.votes && typeof p.votes === 'object' ? p.votes : {};
+    const entries = Object.entries(votes);
+    const total = entries.length;
+    const myChoice = typeof votes[vid] === 'number' ? votes[vid] : -1;
+    return `<div class="poll-card">
+      <div class="poll-head">
+        <div>
+          <h3>${esc(p.question)} ${p.closed ? `<span class="settle-pill">${esc(L('Closed'))}</span>` : ''}</h3>
+          <div class="muted">${esc(L('{0} votes', total))}${p.by ? ' · ' + esc(L('Added by {0}', p.by)) : ''}</div>
+        </div>
+        ${edit ? `<div class="row" style="gap:4px;flex:0 0 auto">
+          <button type="button" class="btn sm ghost" data-close-poll="${esc(p.id)}">${esc(L(p.closed ? 'Reopen' : 'Close poll'))}</button>
+          <button type="button" class="icon-btn" data-del-poll="${esc(p.id)}" aria-label="${esc(L('Remove this item'))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>` : ''}
+      </div>
+      ${(p.options || []).map((opt, idx) => {
+        const cnt = entries.filter(([, v]) => v === idx).length;
+        const pct = total ? Math.round(cnt / total * 100) : 0;
+        return `<button type="button" class="poll-opt ${myChoice === idx ? 'mine' : ''}" data-vote-poll="${esc(p.id)}" data-vote-idx="${idx}" ${p.closed ? 'disabled' : ''}>
+          <span class="poll-bar" style="width:${pct}%"></span>
+          <span>${myChoice === idx ? '✓ ' : ''}${esc(opt)}</span>
+          <span class="poll-pct">${cnt}${total ? ` (${pct}%)` : ''}</span>
+        </button>`;
+      }).join('')}
+    </div>`;
+  }).join('');
+}
+
+document.addEventListener('click', e => {
+  const paidBtn = e.target.closest('[data-paid]');
+  if (paidBtn) { toggleTransferPaid(paidBtn.dataset.paid, Number(paidBtn.dataset.paidAmt) || 0); return; }
+  if (e.target.closest('#sosOpenBtn')) { sosState.note = ''; $('sosSheet').showModal(); fetchSosGps(); return; }
+  if (e.target.closest('#sosRetryGps')) { fetchSosGps(); return; }
+  if (e.target.closest('#sosSendBtn')) { sendSosAlert(); return; }
+  if (e.target.closest('#sosShareChatBtn')) { shareText(buildSosText().txt); return; }
+  if (e.target.closest('#sharePassportBtn')) {
+    const st = passportStats();
+    shareText(L('🏍️ RIDER PASSPORT\nTrips: {0} | Distance: {1} km | Total spend: {2}', st.trips, numLoc(st.km), fmt(st.spend)));
+    return;
+  }
+  if (e.target.closest('#addPollOptBtn')) {
+    if (pollDraftOpts < 6) {
+      const q = $('pollQuestion')?.value || '';
+      const vals = [...document.querySelectorAll('.poll-opt-in')].map(i => i.value);
+      pollDraftOpts++;
+      renderPrepView(trip());
+      if ($('pollQuestion')) $('pollQuestion').value = q;
+      document.querySelectorAll('.poll-opt-in').forEach((inp, i) => { if (vals[i]) inp.value = vals[i]; });
+    }
+    return;
+  }
+  const vBtn = e.target.closest('[data-vote-poll]');
+  if (vBtn) {
+    const t = trip(), p = (t.polls || []).find(x => x.id === vBtn.dataset.votePoll);
+    if (!p || p.closed) return;
+    const idx = Number(vBtn.dataset.voteIdx);
+    const vid = pollVoterId();
+    p.votes = p.votes || {};
+    p.votes[vid] = idx;
+    render(true); toast('Vote saved');
+    if (fb && t.code) {
+      fb.updateDoc(fb.doc(fb.db, 'trips', t.code, 'polls', p.id), {['votes.' + vid]: idx}).catch(() => {
+        fb.setDoc(fb.doc(fb.db, 'trips', t.code, 'polls', p.id), cleanPollDoc(p));
+      });
+    }
+    return;
+  }
+  const cBtn = e.target.closest('[data-close-poll]');
+  if (cBtn) {
+    const t = trip(), p = (t.polls || []).find(x => x.id === cBtn.dataset.closePoll);
+    if (!p || !canEditRoute(t)) return;
+    p.closed = !p.closed;
+    render(true); if (p.closed) toast('Poll closed');
+    if (fb && t.code) fb.setDoc(fb.doc(fb.db, 'trips', t.code, 'polls', p.id), cleanPollDoc(p));
+    return;
+  }
+  const dBtn = e.target.closest('[data-del-poll]');
+  if (dBtn) {
+    const t = trip();
+    if (!canEditRoute(t) || !askOk('Delete this poll?')) return;
+    const id = dBtn.dataset.delPoll;
+    t.polls = (t.polls || []).filter(x => x.id !== id);
+    render(true); toast('Poll deleted');
+    if (fb && t.code) fb.deleteDoc(fb.doc(fb.db, 'trips', t.code, 'polls', id));
+    return;
+  }
+});
+
+document.addEventListener('change', e => {
+  if (e.target.name === 'sosReason') sosState.reason = e.target.value;
+});
+
+document.addEventListener('submit', e => {
+  if (e.target.id === 'pollForm') {
+    e.preventDefault();
+    const t = trip();
+    const question = ($('pollQuestion')?.value || '').trim().slice(0, 160);
+    const options = [...document.querySelectorAll('.poll-opt-in')].map(i => i.value.trim().slice(0, 80)).filter(Boolean);
+    if (!question || options.length < 2) { toast('Enter a question and at least 2 options'); return; }
+    let me = ''; try { me = localStorage.getItem(ME_KEY) || ''; } catch {}
+    const poll = {id: uid(), question, options, votes: {}, closed: false, by: me.slice(0, 60), created: Date.now()};
+    t.polls = t.polls || [];
+    t.polls.unshift(poll);
+    pollDraftOpts = 2;
+    render(true); toast('Poll created');
+    if (fb && t.code) fb.setDoc(fb.doc(fb.db, 'trips', t.code, 'polls', poll.id), cleanPollDoc(poll));
+  }
+});
 
 applySeason();
 applyStaticLang();
