@@ -1877,7 +1877,7 @@ let lang = (() => {
     const saved = localStorage.getItem(LANG_KEY);
     if (saved === 'vi' || saved === 'en') return saved;
   } catch {}
-  return /^vi\b/i.test(navigator.language || '') ? 'vi' : 'en';
+  return 'vi';
 })();
 const L = (en, ...args) => {
   let out = (lang === 'vi' && VI[en]) || en;
