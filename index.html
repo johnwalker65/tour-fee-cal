@@ -902,7 +902,9 @@
   .vd-actions .btn{text-decoration:none}
 
   /* ===== v7.13: 6-tab bar, Settings tab, Dark mode ===== */
-  nav.tabs{width:min(548px,calc(100% - 14px));padding:5px}
+  /* docked to the bottom edge; only part of the iOS home-indicator inset is used as padding */
+  nav.tabs{left:50%;bottom:0;width:min(560px,100%);border-radius:22px 22px 0 0;padding:5px 6px max(5px,calc(var(--safe-b) - 12px))}
+  .fab{bottom:calc(70px + max(5px,var(--safe-b) - 12px))}
   nav.tabs .inner{gap:2px}
   nav.tabs button{padding:7px 2px;font-size:10.5px;border-radius:16px}
   nav.tabs button svg{width:20px;height:20px}
