@@ -1067,6 +1067,7 @@
     </div>
     <div class="sheet-body">
       <p class="hint" id="importSummary" style="margin-top:0"></p>
+      <label class="chk plain" id="importReplaceRow" hidden style="margin:0 0 12px"><input type="checkbox" id="importReplace" checked><span>Replace current route (clear old stops)</span></label>
       <div class="field">
         <label for="importStartDate">Departure date</label>
         <input class="input" type="date" id="importStartDate">
@@ -1956,7 +1957,12 @@ const VI = {
  "Reopen": "Mở lại",
  "Closed": "Đã chốt",
  "Vote saved": "Đã ghi nhận bình chọn",
- "Poll closed": "Đã chốt bình chọn"
+ "Poll closed": "Đã chốt bình chọn",
+ "Clear route": "Xoá lộ trình",
+ "Clear all {0} stops and departure times from this route?": "Xoá toàn bộ {0} điểm dừng và giờ xuất phát của lộ trình này?",
+ "Route cleared": "Đã xoá toàn bộ lộ trình",
+ "Replace current route (clear old stops)": "Thay thế toàn bộ lộ trình cũ (tải lại từ đầu)",
+ "Import {0} points from {1} map layer(s) to replace the current {2} stops?": "Nhập {0} điểm từ {1} lớp bản đồ để thay thế {2} điểm dừng hiện tại?"
 };
 let lang = (() => {
   try {
@@ -2908,6 +2914,7 @@ function renderRouteView(t, totalKm, doneStops) {
         <button class="btn sm" id="adhocStopBtn">🚧 ${L('Unplanned stop')}</button>
         <button class="btn sm sos-btn" id="sosOpenBtn">🆘 SOS</button>
         ${pushControlHtml(t)}
+        ${canEditRoute(t) && stops.length ? `<button class="btn sm ghost" id="clearRouteBtn" style="color:var(--danger);border-color:#FBCFCB">🗑️ ${L('Clear route')}</button>` : ''}
       </div>
       ${t.code && !canEditRoute(t) ? `<div class="viewer-note">🔒 <span>${L('View only. The owner decides who can edit the route.')}</span></div>` : ''}
     </div>`;
@@ -4142,7 +4149,7 @@ document.addEventListener('click', async e => {
     '[data-edit-member],[data-add-pillion],[data-edit-room],[data-autopair],[data-set-fund],[data-del-budget],' +
     '#shareBtn,#shareFullPlanBtn,#sharePlanBtn,#enableCloudBtn,#shareLinkBtn,#copyCodeBtn,#unlinkCloudBtn,' +
     '[data-day-start],[data-access-ok],[data-access-del],[data-lineup-up],[data-lineup-down],#shareLineupBtn,#claimOwnerBtn,#chooseNameBtn,#rkNewBtn,#rkCopyBtn,#recoverBtn,' +
-    '#addFirstStopBtn,#adhocStopBtn,#openSyncBtn,#alertPermBtn,#presetGearBtn,#addRoomBtn,#collectAllFundBtn'
+    '#addFirstStopBtn,#adhocStopBtn,#openSyncBtn,#alertPermBtn,#presetGearBtn,#addRoomBtn,#collectAllFundBtn,#clearRouteBtn'
   );
   if (!el) return;
   const t = trip();
@@ -4155,6 +4162,15 @@ document.addEventListener('click', async e => {
   else if (el.dataset.expSub) { expSub = el.dataset.expSub; updateFab(); renderExpensesView(t, compute(t)); }
   else if (el.id === 'addFirstStopBtn') openStopSheet();
   else if (el.id === 'adhocStopBtn') openStopSheet(null, true);
+  else if (el.id === 'clearRouteBtn') {
+    if (!canEditRoute(t)) { toast(NO_EDIT_MSG); return; }
+    if (!t.stops.length) return;
+    if (!askOk(L('Clear all {0} stops and departure times from this route?', t.stops.length))) return;
+    const oldStopIds = t.stops.map(x => x.id), oldDayIds = (t.days || []).map(x => x.day);
+    t.stops = []; t.days = [];
+    render(true); toast('Route cleared');
+    deleteRouteDocs(t, oldStopIds, oldDayIds);
+  }
   else if (el.id === 'openSyncBtn') { renderSyncSheet(); $('syncSheet').showModal(); }
   else if (el.id === 'alertPermBtn') {
     if (pushSupported() && t.code) enablePush();
@@ -4789,6 +4805,30 @@ function legKm(a, b, lines) {
   return best === null ? {m: geoM(a, b), exact: false} : {m: best, exact: true};
 }
 
+function deleteRouteDocs(t, stopIds, dayIds) {
+  if (!fb || !t.code) return;
+  const refs = [
+    ...stopIds.map(id => fb.doc(fb.db, 'trips', t.code, 'stops', id)),
+    ...dayIds.map(d => fb.doc(fb.db, 'trips', t.code, 'days', String(d)))
+  ];
+  for (let i = 0; i < refs.length; i += 400) {
+    const batch = fb.writeBatch(fb.db);
+    refs.slice(i, i + 400).forEach(r => batch.delete(r));
+    batch.commit();
+  }
+}
+function updateImportSummary() {
+  if (!pendingImport) return;
+  const {parsed, failed, total, existingCount} = pendingImport;
+  const replace = existingCount > 0 && $('importReplace').checked;
+  $('importSummary').textContent = (failed ? L('{0} file(s) could not be read and will be skipped.', failed) + ' ' : '') +
+    (replace
+      ? L('Import {0} points from {1} map layer(s) to replace the current {2} stops?', total, parsed.days.length, existingCount)
+      : L('Import {0} points from {1} map layer(s) as route stops? Each layer becomes one day, added after the days you already have.', total, parsed.days.length));
+  $('importDateHint').hidden = existingCount > 0 && !replace;
+}
+$('importReplace').addEventListener('change', updateImportSummary);
+
 $('kmlFile').addEventListener('change', async e => {
   if (!canEditRoute(trip())) { e.target.value = ''; toast(NO_EDIT_MSG); return; }
   const files = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true}));
@@ -4806,14 +4846,15 @@ $('kmlFile').addEventListener('change', async e => {
   const total = parsed.days.reduce((n, d) => n + d.pts.length, 0);
   if (!total) { toast('No map points found in that file'); return; }
   if (total > 200) { toast(L('That map has too many points (max {0})', 200)); return; }
+  if (parsed.days.length > 60) { toast('A trip can have at most 60 days'); return; }
   const t = trip();
   const base = (t.stops || []).reduce((m, x) => Math.max(m, Number(x.day) || 0), 0);
-  if (base + parsed.days.length > 60) { toast('A trip can have at most 60 days'); return; }
-  pendingImport = {parsed, failed, base, total};
-  $('importSummary').textContent = (failed ? L('{0} file(s) could not be read and will be skipped.', failed) + ' ' : '') +
-    L('Import {0} points from {1} map layer(s) as route stops? Each layer becomes one day, added after the days you already have.', total, parsed.days.length);
+  const existingCount = (t.stops || []).length;
+  pendingImport = {parsed, failed, base, total, existingCount};
+  $('importReplaceRow').hidden = !existingCount;
+  $('importReplace').checked = existingCount > 0;
   $('importStartDate').value = t.startDate || '';
-  $('importDateHint').hidden = !!base;
+  updateImportSummary();
   $('importSheet').showModal();
 });
 let pendingImport = null;
@@ -4825,6 +4866,9 @@ $('importForm').addEventListener('submit', e => {
   const t = trip();
   if (!canEditRoute(t)) { toast(NO_EDIT_MSG); return; }
   const {parsed, base} = job;
+  const replace = (t.stops || []).length > 0 && $('importReplace').checked;
+  const startDayBase = replace ? 0 : base;
+  if (startDayBase + parsed.days.length > 60) { toast('A trip can have at most 60 days'); return; }
   const date = $('importStartDate').value;
   if (date && date !== t.startDate) { t.startDate = date; scheduleMetaPush(t); }
   const made = [];
@@ -4834,17 +4878,20 @@ $('importForm').addEventListener('submit', e => {
     if (i > 0) { const r = legKm(d.pts[i - 1], p, parsed.lines); km = Math.round(r.m / 1000); if (!r.exact) approx++; }
     made.push({
       id: uid(), done: false, created: Date.now() + k++,
-      day: base + di + 1, time: '', kind: guessKind(p.name),
+      day: startDayBase + di + 1, time: '', kind: guessKind(p.name),
       title: (p.name || L('Point {0}', k)).slice(0, 160),
       km: Math.min(50000, Math.max(0, km)),
       place: ('https://www.google.com/maps/search/?api=1&query=' + p.lat.toFixed(6) + ',' + p.lng.toFixed(6)).slice(0, 300),
       note: p.note.slice(0, 300)
     });
   }));
-  t.stops.push(...made);
+  const oldStopIds = replace ? t.stops.map(x => x.id) : [];
+  const oldDayIds = replace ? (t.days || []).map(x => x.day) : [];
+  if (replace) { t.stops = made; t.days = []; } else { t.stops.push(...made); }
   render(true); go('route');
   toast(approx ? L('Imported {0} stops. {1} leg(s) without a route line use straight-line distance.', made.length, approx) : L('Imported {0} stops from My Maps', made.length));
   if (fb && t.code) {
+    if (replace) deleteRouteDocs(t, oldStopIds, oldDayIds);
     for (let i = 0; i < made.length; i += 400) {
       const batch = fb.writeBatch(fb.db);
       made.slice(i, i + 400).forEach(s => batch.set(fb.doc(fb.db, 'trips', t.code, 'stops', s.id), cleanStopDoc(s)));
