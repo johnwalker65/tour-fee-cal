@@ -81,8 +81,9 @@ await t('settlement mark paid allowed', assertSucceeds(setDoc(P(bob,'settlements
 await t('settlement bad type rejected', assertFails(setDoc(P(bob,'settlements','m1_m3'), {paid:'yes', amount:100, at:1})));
 await t('poll create allowed', assertSucceeds(setDoc(P(bob,'polls','p1'), {question:'Go where?', options:['Da Lat','Mang Den'], votes:{}, closed:false, by:'Bob', created:1})));
 await t('poll single option rejected', assertFails(setDoc(P(bob,'polls','p2'), {question:'Bad?', options:['Only one'], votes:{}, closed:false, created:1})));
-await t('non-owner cannot delete poll', assertFails(deleteDoc(P(bob,'polls','p1'))));
-await t('owner can delete poll', assertSucceeds(deleteDoc(P(owner,'polls','p1'))));
+// bob took over ownership above, so 'owner' is now just a former owner without editing rights
+await t('non-owner cannot delete poll', assertFails(deleteDoc(P(owner,'polls','p1'))));
+await t('owner can delete poll', assertSucceeds(deleteDoc(P(bob,'polls','p1'))));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 await env.cleanup();

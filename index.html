@@ -1024,6 +1024,7 @@
     <img class="welcome-logo" src="icons/logo-full.png" alt="The Nomad Republic" width="240" height="160">
     <h1 id="welcomeTitle">Nomads, carve your odyssey.</h1>
     <p class="welcome-sub">Create a new trip, or enter a code to join the crew.</p>
+    <button class="btn ghost block" id="welcomeSkip" type="button" style="max-width:420px">Go to main screen</button>
     <form id="welcomeCreate" class="card">
       <h2>Create a new trip</h2>
       <input class="input" id="welcomeName" maxlength="120" placeholder="New trip name" autocomplete="off" aria-label="New trip name">
@@ -1397,6 +1398,7 @@
 const LANG_KEY = 'ride-ledger-lang';
 const DEFAULT_TRIP = 'Nomad Republic';
 const VI = {
+"Go to main screen": "Vào màn hình chính",
 "+ {0} more transfers": "+ {0} khoản chuyển khác",
 "Ask the receiver to add bank details in Crew, then their profile, to get a QR code here.": "Nhờ người nhận thêm ngân hàng trong tab Đội xe, mục hồ sơ của họ, để có mã QR ở đây.",
 "Biggest spend": "Khoản chi lớn nhất",
@@ -5053,6 +5055,11 @@ $('welcomeCreate').addEventListener('submit', e => {
   $('welcomeName').value = '';
   save(); render(); go('route');
   toast('Trip created');
+});
+// Skip the welcome screen: the placeholder trip becomes a normal local trip, so nothing typed into it is dropped later.
+$('welcomeSkip').addEventListener('click', () => {
+  trip().blank = false;
+  save(); render(); go('route');
 });
 $('welcomeJoin').addEventListener('submit', e => {
   e.preventDefault();

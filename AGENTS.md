@@ -2,11 +2,11 @@
 
 App PWA 1 file (`index.html`, vanilla JS, không build) lên kế hoạch + chia tiền tour biker. Sổ chung realtime qua Firebase Firestore (project `chot-cung-biker-65`, đăng nhập ẩn danh).
 
-## Hiện trạng (cập nhật 16/12/2026, đã kiểm tra: site khớp repo, v7.9.0)
+## Hiện trạng (cập nhật 22/12/2026; repo ở v7.13.3, site đã kiểm tra chạy v7.13.2)
 - Bản chạy thật: https://rideledger.pages.dev/ (Cloudflare Pages). Link cũ GitHub Pages đã bỏ, đừng thêm lại redirect/service worker cũ.
-- Version: **v7.9.0**. `index.html` và `sw.js` trong repo đã được lấy lại từ bản deploy v7.9.0. Mỗi lần đổi code phải tăng `VERSION` trong `sw.js` để máy cũ nhận bản mới.
+- Version: **v7.13.3**. Mỗi lần đổi code phải tăng `VERSION` trong `sw.js` để máy cũ nhận bản mới.
 - Đã xong: gợi ý cài app ra màn hình chính (sheet Add to Home Screen / Later, nhớ "để sau" 1 tuần, hướng dẫn riêng cho iPhone và cho link mở trong Zalo/Messenger; code ở cuối `index.html`, mục "Install (PWA & Mobile Home Screen Prompt)", key localStorage `ride-ledger-install-snooze` / `ride-ledger-installed`). Web không tự thêm icon được nếu người dùng không bấm, nên đây là mức tự động tối đa. Mới đọc code, chưa test trên nhiều máy thật.
-- `firestore.rules` đã sửa cho khớp client v7.8 (thêm field `by` ở `members` và `expenses`) và đã được deploy. Đã có test rules (xem dưới) 36/36 pass.
+- `firestore.rules` đã sửa cho khớp client v7.8 (thêm field `by` ở `members` và `expenses`) và đã được deploy. Test rules (xem dưới) 57/57 pass ngày 22/12/2026.
 
 ## Deploy & hạ tầng
 - Hosting: Cloudflare Pages, project `rideledger`, kết nối GitHub `johnwalker65/tour-fee-cal`, nhánh production `main`. **Push lên `main` là tự deploy** (không cần wrangler).
@@ -33,10 +33,21 @@ Báo cho cả đoàn khi có: điểm phát sinh, giờ xuất phát (tick "Thô
 - **Giao diện theo mùa** (Giáng sinh, Năm mới, Tết): tự đổi theo ngày; xem thử bằng `?theme=xmas|ny|tet|off`. Tết 2027 là 6/2; năm khác thêm vào `TET_DATES`.
 - Sửa rules rồi phải chạy test và deploy trước khi dùng field mới trên máy thật: nếu client ghi `bank`/`photo` mà rules cũ chưa có thì lần ghi đó bị từ chối.
 
+## Tính năng v7.11.1 – v7.13.3
+- **Ra mắt công khai**: lần đầu vào mặc định tiếng Việt, icon mới, tên "Ride Ledger - Nomad Republic", ảnh xem trước khi chia sẻ link (OG).
+- **Chốt sổ**: đánh dấu khoản đã trả, lưu ở `trips/{mã}/settlements/{from_to}` (`paid`, `amount`, `at`, `by`). Số tiền đổi (lệch từ 100₫) thì dấu "đã trả" không còn tính.
+- **Bình chọn đoàn** (tab Chuẩn bị): `trips/{mã}/polls`, 2-8 lựa chọn; chỉ chủ/người được duyệt xoá được.
+- **Road SOS**: lấy GPS, gửi báo động cho đoàn, gọi nhanh Lead/Sweep.
+- **Cảnh báo tầm xăng** theo số km đặt trong Cài đặt; **Rider Passport** là thống kê cá nhân qua các hành trình trên máy.
+- **My Maps**: nút xoá cả lộ trình, lựa chọn thay thế khi import.
+- **Tab Cài đặt**: hồ sơ, chế độ tối, bật/tắt giao diện theo mùa, sao lưu, ép tải bản mới.
+- **Màn chào**: nút "Vào màn hình chính" biến hành trình tạm thành hành trình thường trên máy.
+- **Giới hạn chia tiền** tăng từ 60 lên 150 người trong rules.
+
 ## Quy ước
 - Giao diện EN/VI: chuỗi gốc tiếng Anh, bản dịch ở object `VI` trong `index.html`. Thêm chuỗi mới thì thêm cả bản VI.
 - Mỗi lần client ghi thêm field vào Firestore: sửa `firestore.rules` (danh sách `hasOnly` + kiểm tra kiểu), chạy test, rồi deploy: `npx.cmd -y firebase-tools@latest deploy --only firestore:rules` (PowerShell).
-- Quyền xoá khoản chi/thành viên hiện chỉ chặn ở phía app (`canDeleteExpense`, `canDeleteMember`), rules vẫn cho xoá nếu mã hành trình hợp lệ.
+- Quyền xoá khoản chi/thành viên được chặn cả ở app (`canDeleteExpense`, `canDeleteMember`) và rules: chủ/người được duyệt xoá tất cả, người khác chỉ xoá cái mình tạo (`by`).
 - Icon/logo tạo bằng `python tools/make-assets.py`.
 
 ## Test rules
@@ -44,8 +55,7 @@ Báo cho cả đoàn khi có: điểm phát sinh, giờ xuất phát (tick "Thô
 npm install
 npm run test:rules
 ```
-Cần Java (emulator Firestore). Test rules nằm ở `tests/rules.test.mjs`, cấu hình emulator ở `firebase.test.json`.
+Cần Java 11+ (emulator Firestore; máy này đã cài Temurin 21, nhưng Java 8 cũ có thể đứng trước trong PATH, khi đó đặt `JAVA_HOME`). Đừng `npm install` ngay trong thư mục Google Drive (rất dễ kẹt): copy `package.json`, `firestore.rules`, `firebase.test.json`, `tests/` ra thư mục tạm rồi chạy. Test rules nằm ở `tests/rules.test.mjs`, cấu hình emulator ở `firebase.test.json`.
 
 ## Việc có thể làm tiếp
 - Test tính năng cài app trên Android/iPhone/Zalo thật.
-- Chặn xoá khoản chi/thành viên ở rules theo `by` nếu muốn bảo mật chắc hơn.
