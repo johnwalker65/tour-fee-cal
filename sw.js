@@ -1,5 +1,5 @@
 // Chốt Cung - service worker: lưu app, font và Firebase SDK để chạy offline trên đèo.
-const VERSION = 'v7.13.3';
+const VERSION = 'v7.13.4';
 const SHELL = `shell-${VERSION}`;
 const RUNTIME = 'runtime-v4';
 const ASSETS = [
