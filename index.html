@@ -8,11 +8,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Ride Ledger">
-<title>Ride Ledger - Biker Trip Planner & Expense Splitter</title>
+<title>Ride Ledger - Nomad Republic</title>
 <meta name="description" content="Lên lộ trình My Maps, chia phòng ngủ, phân công đồ đoàn, quản lý quỹ chung, VietQR và chia tiền tour biker theo thời gian thực — dùng mượt cả khi mất sóng trên đèo.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://rideledger.pages.dev/">
-<meta property="og:title" content="Ride Ledger (Chốt Cung) — Kế hoạch & Chia tiền tour Biker">
+<meta property="og:title" content="Ride Ledger - Nomad Republic">
 <meta property="og:description" content="Lên lộ trình My Maps, chia phòng ngủ, phân công đồ đoàn, quản lý quỹ chung, VietQR và chia tiền theo thời gian thực — dùng mượt cả khi mất sóng trên đèo.">
 <meta property="og:image" content="https://rideledger.pages.dev/icons/logo-full.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -4997,7 +4997,7 @@ const STATIC_SKIP = '#tripTitle,#syncLabel,#gaugeRouteLbl,#gaugeRouteVal,#gaugeT
   '#importSummary,#welcomeTitle,#meSheetTitle,#joinName,#joinCounts,#mePills,#meSeat,#meJoinBtn,#meLater,#stopKindPills,#memRolePills,#memRoleHint,#roomMemberPills,#memSeatPills,#memSeatHint,#memberSeat,#langBtn,#fab,#toast,#installSheetTitle,#installBody,#expPhotoAdd,#passportBox,#sosSheetTitle,#sosBody';
 function applyStaticLang() {
   document.documentElement.lang = lang;
-  document.title = L('Ride Ledger - Biker Trip Planner & Expense Splitter');
+  document.title = 'Ride Ledger - Nomad Republic';
   $('langBtn').innerHTML = lang === 'vi' ? 'EN / <b>VI</b>' : '<b>EN</b> / VI';
   $('langBtn').setAttribute('aria-label', L('Switch language'));
   document.querySelectorAll('header, nav.tabs, dialog.sheet, #view-members, #welcome').forEach(root => {
@@ -5640,7 +5640,7 @@ document.addEventListener('submit', e => {
 });
 
 /* ---------- v7.13: App Settings tab, Dark mode, Fuel threshold, Full Backup & Force Update ---------- */
-const APP_VERSION = 'v7.13.0';
+const APP_VERSION = 'v7.13.1';
 const THEME_KEY = 'ride-ledger-theme';
 const SEASON_PREF_KEY = 'ride-ledger-season';
 const FUEL_KM_KEY = 'ride-ledger-fuel-km';
