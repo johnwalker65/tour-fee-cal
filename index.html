@@ -263,6 +263,12 @@
   }
 
   /* Crew roster */
+  .ava{width:42px;height:42px;border-radius:50%;flex:0 0 auto;object-fit:cover;display:grid;place-items:center;margin-right:2px;cursor:pointer;
+    background:linear-gradient(135deg,#FFE3C0,#FFC98A);color:#8A3A10;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:20px}
+  .ava-wrap{position:relative;flex:0 0 auto;align-self:flex-start;width:46px;height:46px}
+  .ava-wrap .ava{width:46px;height:46px}
+  .ava-wrap .pos-badge{position:absolute;left:-5px;bottom:-6px;z-index:1;width:22px;height:22px;min-width:0;font-size:13px;margin:0;border:2px solid var(--card);pointer-events:none}
+  #memAvaThumb{width:64px;height:64px;border-radius:50%;object-fit:cover;border:1.5px solid var(--line)}
   .member{
     display:flex;align-items:center;justify-content:space-between;gap:8px;
     padding:12px 0;border-bottom:1px solid var(--line2);
@@ -1262,6 +1268,15 @@
     </div>
     <div class="sheet-body">
       <div class="field">
+        <span class="field-label">Profile photo</span>
+        <div class="photo-row">
+          <img id="memAvaThumb" alt="" hidden>
+          <label class="btn sm ghost" for="memAvaFile" id="memAvaAdd">Add photo</label>
+          <input type="file" id="memAvaFile" accept="image/*" hidden>
+          <button type="button" class="btn sm ghost" id="memAvaDel" hidden>Remove photo</button>
+        </div>
+      </div>
+      <div class="field">
         <label for="memEditName">Name / Nickname</label>
         <input class="input" id="memEditName" maxlength="60" autocomplete="off">
       </div>
@@ -1403,6 +1418,8 @@
 const LANG_KEY = 'ride-ledger-lang';
 const DEFAULT_TRIP = 'Nomad Republic';
 const VI = {
+"Add photo": "Thêm ảnh",
+"Profile photo": "Ảnh đại diện",
 "Go to main screen": "Vào màn hình chính",
 "+ {0} more transfers": "+ {0} khoản chuyển khác",
 "Ask the receiver to add bank details in Crew, then their profile, to get a QR code here.": "Nhờ người nhận thêm ngân hàng trong tab Đội xe, mục hồ sơ của họ, để có mã QR ở đây.",
@@ -2171,7 +2188,8 @@ const normalizeTrip = raw => ({
   members: Array.isArray(raw.members) ? raw.members.map((m, i) => ({
     id: m.id || uid(), name: m.name || 'Rider', created: Number(m.created) || (Date.now() + i),
     role: m.role || '', bike: m.bike || '', phone: m.phone || '', fundPaid: Number(m.fundPaid) || 0,
-    pillionOf: m.pillionOf || '', pos: Number(m.pos) || 0, by: m.by || ''
+    pillionOf: m.pillionOf || '', pos: Number(m.pos) || 0, by: m.by || '',
+    ...(m.bank ? {bank: m.bank} : {}), ...(m.avatar ? {avatar: m.avatar} : {})
   })) : [],
   expenses: Array.isArray(raw.expenses) ? raw.expenses : [],
   stops: Array.isArray(raw.stops) ? raw.stops : [],
@@ -2356,6 +2374,7 @@ function cleanMemberDoc(m) {
     ...(m.pillionOf ? {pillionOf: String(m.pillionOf).slice(0, 40)} : {}),
     ...(m.by ? {by: String(m.by).slice(0, 128)} : {}),
     ...(isBank(m.bank) ? {bank: m.bank} : {}),
+    ...(isAvatar(m.avatar) ? {avatar: m.avatar} : {}),
     ...(Number(m.pos) > 0 ? {pos: Math.min(999, Math.round(Number(m.pos)))} : {})
   };
 }
@@ -3208,11 +3227,14 @@ function renderMembersView(t) {
     const parts = [m.bike, room ? room.name : '', m.phone].filter(Boolean);
     return parts.length ? esc(parts.join(', ')) : esc(L('Tap to add role, bike & phone'));
   };
+  const ava = m => isAvatar(m.avatar)
+    ? `<img class="ava" src="${m.avatar}" alt="" data-edit-member="${esc(m.id)}">`
+    : `<span class="ava" aria-hidden="true" data-edit-member="${esc(m.id)}">${esc(Array.from(m.name)[0] || '?').toUpperCase()}</span>`;
   const rows = bikes.map((m, i) => {
     const pill = pillionsOf(m.id, t)[0];
     const badge = i === 0 ? 'lead' : (i === bikes.length - 1 && bikes.length > 1 ? 'sweep' : '');
     let h = `<div class="lineup-row">
-      <div class="pos-badge ${badge}" aria-label="${esc(L('Position {0}', i + 1))}">${i + 1}</div>
+      <div class="ava-wrap"><div class="pos-badge ${badge}" aria-label="${esc(L('Position {0}', i + 1))}">${i + 1}</div>${ava(m)}</div>
       <div class="lineup-main">
         <div class="who-name" data-edit-member="${esc(m.id)}" style="cursor:pointer"><span>${esc(m.name)}</span>${i === 0 ? `<span class="role-tag lead">${esc(L('Front'))}</span>` : ''}${badge === 'sweep' ? `<span class="role-tag sweep">${esc(L('Rear'))}</span>` : ''}</div>
         <div class="lineup-sub" data-edit-member="${esc(m.id)}" style="cursor:pointer">${subOf(m)}</div>
@@ -3221,6 +3243,7 @@ function renderMembersView(t) {
       ${edit ? `<div class="mv"><button class="mv-btn" data-lineup-up="${esc(m.id)}" ${i === 0 ? 'disabled' : ''} aria-label="${esc(L('Move forward'))}">▲</button><button class="mv-btn" data-lineup-down="${esc(m.id)}" ${i === bikes.length - 1 ? 'disabled' : ''} aria-label="${esc(L('Move back'))}">▼</button></div>` : ''}
     </div>`;
     if (pill) h += `<div class="lineup-row pillion-row">
+      ${ava(pill)}
       <div class="lineup-main">
         <div class="who-name" data-edit-member="${esc(pill.id)}" style="cursor:pointer"><span>↳ ${esc(pill.name)}</span><span class="role-tag seat">${esc(L('Pillion'))}</span></div>
         <div class="lineup-sub" data-edit-member="${esc(pill.id)}" style="cursor:pointer">${subOf(pill)}</div>
@@ -3961,6 +3984,7 @@ function openMemberSheet(id) {
   snapOpen('member', m);
   $('memDeleteBtn').hidden = !canDeleteMember(m, t);
   $('memEditName').value = m.name;
+  memAva = isAvatar(m.avatar) ? m.avatar : ''; $('memAvaFile').value = ''; refreshAvaUi();
   $('memEditBike').value = m.bike || '';
   $('memEditPhone').value = m.phone || '';
   { const bi = bankInfo(m.bank); $('memEditBank').value = bi ? bi.bin : ''; $('memEditAcct').value = bi ? bi.acc : ''; }
@@ -3992,6 +4016,7 @@ $('memberEditForm').addEventListener('submit', ev => {
   const bankBin = $('memEditBank').value, bankAcct = $('memEditAcct').value.replace(/\D/g, '');
   if (bankBin && !/^\d{6,19}$/.test(bankAcct)) { toast('Enter the account number'); $('memEditAcct').focus(); return; }
   m.name = newName;
+  if (memAva) m.avatar = memAva; else delete m.avatar;
   if (canEditRoute(t)) m.role = document.querySelector('#memRolePills input:checked')?.value || '';
   m.bike = $('memEditBike').value.trim().slice(0, 80);
   m.phone = $('memEditPhone').value.trim().slice(0, 24);
@@ -4564,7 +4589,8 @@ $('newTripForm').addEventListener('submit', e => {
   const cur = trip();
   if (cur.members.length && askOk(L('Keep the same {0} riders (with bike & phone info) from "{1}" in the new trip?', cur.members.length, cur.name))) {
     t.members = cur.members.map((m, i) => ({
-      id: uid(), name: m.name, role: m.role || '', bike: m.bike || '', phone: m.phone || '', fundPaid: 0, created: Date.now() + i
+      id: uid(), name: m.name, role: m.role || '', bike: m.bike || '', phone: m.phone || '', fundPaid: 0, created: Date.now() + i,
+      ...(m.bank ? {bank: m.bank} : {}), ...(m.avatar ? {avatar: m.avatar} : {})
     }));
   }
   state.trips.push(t); state.currentId = t.id;
@@ -5004,7 +5030,7 @@ document.addEventListener('click', e => { if (e.target.closest('#importKmlBtn'))
 /* ---------- Language switch (EN / VI) ---------- */
 const STATIC_SKIP = '#tripTitle,#syncLabel,#gaugeRouteLbl,#gaugeRouteVal,#gaugeTotalLbl,#gaugeTotal,#gaugePerLbl,#gaugePer,#amountPreview,#deleteTripBtn,' +
   '#daySheetTitle,#dayHint,#stopSheetTitle,#stopSave,#expSheetTitle,#expSave,#roomSheetTitle,#syncBody,#tripList,#memberList,#catPills,#payerPills,#splitPills,' +
-  '#importSummary,#welcomeTitle,#meSheetTitle,#joinName,#joinCounts,#mePills,#meSeat,#meJoinBtn,#meLater,#stopKindPills,#memRolePills,#memRoleHint,#roomMemberPills,#memSeatPills,#memSeatHint,#memberSeat,#langBtn,#fab,#toast,#installSheetTitle,#installBody,#expPhotoAdd,#passportBox,#sosSheetTitle,#sosBody';
+  '#importSummary,#welcomeTitle,#meSheetTitle,#joinName,#joinCounts,#mePills,#meSeat,#meJoinBtn,#meLater,#stopKindPills,#memRolePills,#memRoleHint,#roomMemberPills,#memSeatPills,#memSeatHint,#memberSeat,#langBtn,#fab,#toast,#installSheetTitle,#installBody,#expPhotoAdd,#memAvaAdd,#passportBox,#sosSheetTitle,#sosBody';
 function applyStaticLang() {
   document.documentElement.lang = lang;
   document.title = 'Ride Ledger - Nomad Republic';
@@ -5204,6 +5230,35 @@ $('expPhotoFile').addEventListener('change', async () => {
 });
 $('expPhotoDel').addEventListener('click', () => { expPhoto = ''; $('expPhotoFile').value = ''; refreshPhotoUi(); });
 $('expPhotoThumb').addEventListener('click', () => { if (isImgData(expPhoto)) openImageViewer(expPhoto, ''); });
+
+/* profile photos: 96px square JPEG of a few KB, stored on the member */
+const isAvatar = s => typeof s === 'string' && s.length <= 12000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
+let memAva = '';
+function refreshAvaUi() {
+  const has = isAvatar(memAva);
+  $('memAvaThumb').hidden = !has;
+  if (has) $('memAvaThumb').src = memAva;
+  $('memAvaDel').hidden = !has;
+  $('memAvaAdd').textContent = has ? L('Replace photo') : L('Add photo');
+}
+async function compressAvatar(file) {
+  const bmp = await (window.createImageBitmap ? createImageBitmap(file) : new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); }));
+  const side = Math.min(bmp.width, bmp.height);
+  const c = document.createElement('canvas'); c.width = c.height = 96;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 96, 96);
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 96, 96);
+  for (let q = 0.7; q > 0.25; q -= 0.1) { const url = c.toDataURL('image/jpeg', q); if (url.length <= 12000) return url; }
+  return '';
+}
+$('memAvaFile').addEventListener('change', async () => {
+  const f = $('memAvaFile').files[0], forId = editingMemberId; if (!f) return;
+  let url = ''; try { url = await compressAvatar(f); } catch {}
+  if (forId !== editingMemberId) return;
+  if (url) memAva = url; else toast('Could not read that photo');
+  refreshAvaUi();
+});
+$('memAvaDel').addEventListener('click', () => { memAva = ''; $('memAvaFile').value = ''; refreshAvaUi(); });
 
 function openImageViewer(src, filename) {
   let d = $('viewDlg');

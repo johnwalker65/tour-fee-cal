@@ -44,6 +44,8 @@ Báo cho cả đoàn khi có: điểm phát sinh, giờ xuất phát (tick "Thô
 - **Màn chào**: nút "Vào màn hình chính" biến hành trình tạm thành hành trình thường trên máy.
 - **Giới hạn chia tiền** tăng từ 60 lên 150 người trong rules.
 
+- **Ảnh đại diện** (v7.13.6): `avatar` trên thành viên, JPEG vuông 96px, tối đa 12000 ký tự (rules). Phải deploy rules trước khi push client.
+
 ## Quy ước
 - Giao diện EN/VI: chuỗi gốc tiếng Anh, bản dịch ở object `VI` trong `index.html`. Thêm chuỗi mới thì thêm cả bản VI.
 - Mỗi lần client ghi thêm field vào Firestore: sửa `firestore.rules` (danh sách `hasOnly` + kiểm tra kiểu), chạy test, rồi deploy: `npx.cmd -y firebase-tools@latest deploy --only firestore:rules` (PowerShell).

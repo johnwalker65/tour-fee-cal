@@ -85,6 +85,11 @@ await t('poll single option rejected', assertFails(setDoc(P(bob,'polls','p2'), {
 await t('non-owner cannot delete poll', assertFails(deleteDoc(P(owner,'polls','p1'))));
 await t('owner can delete poll', assertSucceeds(deleteDoc(P(bob,'polls','p1'))));
 
+// member avatar (v7.13.6)
+await t('member + small avatar allowed', assertSucceeds(setDoc(P(bob,'members','av1'), m({avatar:'data:image/jpeg;base64,' + 'A'.repeat(4000)}))));
+await t('member + oversize avatar rejected', assertFails(setDoc(P(bob,'members','av2'), m({avatar:'A'.repeat(12001)}))));
+await t('member + avatar number rejected', assertFails(setDoc(P(bob,'members','av3'), m({avatar:5}))));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

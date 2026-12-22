@@ -95,7 +95,7 @@ service cloud.firestore {
     // Strict schema validator for /trips/{tripId}/members/{memberId} (create and update).
     function isValidMember(data) {
       return data.keys().hasAll(['name', 'created'])
-        && data.keys().hasOnly(['name', 'created', 'role', 'bike', 'phone', 'fundPaid', 'pillionOf', 'pos', 'by', 'bank'])
+        && data.keys().hasOnly(['name', 'created', 'role', 'bike', 'phone', 'fundPaid', 'pillionOf', 'pos', 'by', 'bank', 'avatar'])
         && data.name is string
         && data.name.size() >= 1
         && data.name.size() <= 60
@@ -106,6 +106,7 @@ service cloud.firestore {
         && (!('pillionOf' in data) || (data.pillionOf is string && data.pillionOf.size() <= 40))
         && (!('by' in data) || (data.by is string && data.by.size() <= 128))
         && (!('bank' in data) || (data.bank is string && data.bank.matches('^[0-9]{6}:[0-9]{6,19}$')))
+        && (!('avatar' in data) || (data.avatar is string && data.avatar.size() <= 12000))
         && (!('pos' in data) || ((data.pos is int || data.pos is float) && data.pos >= 1 && data.pos <= 999))
         && (!('fundPaid' in data) || (
           (data.fundPaid is int || data.fundPaid is float)
