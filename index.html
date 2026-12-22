@@ -2180,7 +2180,7 @@ function updateSyncPill() {
   if (anyPending) {
     btn.classList.add('pending');
     lbl.textContent = L(!isOnline ? 'Offline {0}' : 'Syncing {0}', t.code);
-  } else if (prepSub === 'rooms') {
+  } else {
     btn.classList.add('live');
     lbl.textContent = t.code;
   }
@@ -3256,7 +3256,7 @@ function renderExpensesView(t, calc) {
             </div>`;
           }).join('')}
         </div>`);
-  } else if (prepSub === 'rooms') {
+  } else {
     const pct = budgetTotal > 0 ? Math.round(total / budgetTotal * 100) : 0;
     const diff = budgetTotal - total;
     el.innerHTML = segHtml + `
@@ -3364,7 +3364,7 @@ function updateFab() {
     fab.hidden = false;
     fab.textContent = L('+ Expense');
     fab.setAttribute('aria-label', L('Log an expense'));
-  } else if (prepSub === 'rooms') {
+  } else {
     fab.hidden = true;
   }
 }
@@ -3435,7 +3435,7 @@ function renderSyncSheet() {
           <button class="btn ghost" type="submit">${L('Join')}</button>
         </form>
       </div>`;
-  } else if (prepSub === 'rooms') {
+  } else {
     const url = shareUrl(t.code);
     const anyPending = !isOnline || !fb || Object.values(pendingState).some(Boolean);
     body.innerHTML = `
@@ -3576,7 +3576,7 @@ $('stopForm').addEventListener('submit', ev => {
   if (editingStopId) {
     obj = t.stops.find(x => x.id === editingStopId);
     if (obj) Object.assign(obj, data);
-  } else if (prepSub === 'rooms') {
+  } else {
     obj = {id: uid(), done: false, created: Date.now(), ...data};
     t.stops.push(obj);
   }
@@ -3995,7 +3995,7 @@ $('roomForm').addEventListener('submit', ev => {
   if (editingRoomId) {
     roomObj = t.rooms.find(x => x.id === editingRoomId);
     if (roomObj) Object.assign(roomObj, {name, note, members: chosen});
-  } else if (prepSub === 'rooms') {
+  } else {
     roomObj = {id: uid(), name, note, members: chosen, created: Date.now()};
     t.rooms.push(roomObj);
   }
@@ -4111,7 +4111,7 @@ $('expForm').addEventListener('submit', ev => {
   if (editingId) {
     expObj = t.expenses.find(x => x.id === editingId);
     if (expObj) Object.assign(expObj, {desc, amount, payer, cat, split, date});
-  } else if (prepSub === 'rooms') {
+  } else {
     expObj = {id: uid(), ts: Date.now(), desc, amount, payer, cat, split, date, ...(myUid() ? {by: myUid()} : {})};
     t.expenses.push(expObj);
   }
@@ -4625,7 +4625,7 @@ async function triggerInstallAction() {
       $('installBtn').hidden = true;
       if ($('installSheet').open) $('installSheet').close();
       toast('App added to your home screen!');
-    } else if (prepSub === 'rooms') {
+    } else {
       snoozeInstallPrompt();
       if ($('installSheet').open) $('installSheet').close();
     }
@@ -5158,7 +5158,7 @@ async function makeCard(kind) {
       ctx.textAlign = 'right'; ctx.font = font(700, 44); ctx.fillStyle = '#B8430C'; ctx.fillText(fmt(x.amount), W - P - 26, ry + 62); ctx.textAlign = 'left';
     });
     if (more > 0) { ctx.fillStyle = '#6A6378'; ctx.font = font(500, 32); ctx.fillText(L('+ {0} more transfers', more), P, y + shown.length * 108 + 40); }
-  } else if (prepSub === 'rooms') {
+  } else {
     const doneKm = (t.stops || []).filter(s => s.done).reduce((a, s) => a + (Number(s.km) || 0), 0);
     const allKm = (t.stops || []).reduce((a, s) => a + (Number(s.km) || 0), 0);
     const doneStops = (t.stops || []).filter(s => s.done).length;
