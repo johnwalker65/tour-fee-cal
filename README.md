@@ -10,7 +10,7 @@ Bản chạy thật: https://rideledger.pages.dev/ (Cloudflare Pages). Source g�
 2. **Chuẩn bị (Đồ đoàn & Chia phòng):**
    - **Đồ đoàn & Xe:** Nạp nhanh bộ checklist 8 món đồ nghề biker (vá lụi, bơm điện, y tế, kiểm tra NSD/nhớt/phanh...), anh em tự bấm nhận mang đồ và tick tiến độ.
    - **Chia phòng ngủ:** Chia cặp tự động (2 hoặc 3 người/phòng) hoặc tự xếp phòng đôi / phòng tập thể / lều qua đêm, báo rõ ai chưa có phòng.
-3. **Đội xe:** Gắn vai trò (**Trưởng đoàn** / Road Captain, **Hậu vệ đoàn** / Sweep Rider, **Thủ quỹ**, **Hỗ trợ kỹ thuật & y tế**), ghi dòng xe & biển số, kèm nút **Gọi** nhanh 1 chạm khi lạc đoàn.
+3. **Đội xe:** Gắn vai trò (**Dẫn đoàn** / Road Captain, **Chốt đoàn** / Sweep Rider, **Thủ quỹ**, **Hỗ trợ kỹ thuật & y tế**), ghi dòng xe & biển số, kèm nút **Gọi** nhanh 1 chạm khi lạc đoàn.
 4. **Chi tiêu (Thực chi / Quỹ đoàn / Dự trù):**
    - **Dự trù:** Ước tính ngân sách trước chuyến để báo mỗi xe cần chuẩn bị bao nhiêu tiền, đo % thực chi so với dự trù.
    - **Quỹ đoàn:** Thu quỹ đầu chuyến cho Thủ quỹ giữ, khi chi tiêu chọn trả từ `Quỹ đoàn` hoặc cá nhân ứng riêng đều được.
@@ -28,7 +28,7 @@ Bản chạy thật: https://rideledger.pages.dev/ (Cloudflare Pages). Source g�
 
 ## Đội hình & tên xe (v6.6)
 
-- Ngay trong tab **Crew**: xếp thứ tự chạy từ đầu đoàn (nút ▲ ▼), vị trí 1 là đầu đoàn, xe cuối là hậu vệ đoàn. Chọn vai ngay trên từng dòng: chọn **Trưởng đoàn** thì tự lên đầu, chọn **Hậu vệ đoàn** thì tự xuống cuối, mỗi vai chỉ một người. Có nút chia sẻ đội hình vào nhóm chat, nút gọi và nút thêm người ngồi sau ngay trên từng dòng.
+- Ngay trong tab **Crew**: xếp thứ tự chạy từ đầu đoàn (nút ▲ ▼), vị trí 1 là đầu đoàn, xe cuối là chốt đoàn. Chọn vai ngay trên từng dòng: chọn **Dẫn đoàn** thì tự lên đầu, chọn **Chốt đoàn** thì tự xuống cuối, mỗi vai chỉ một người. Có nút chia sẻ đội hình vào nhóm chat, nút gọi và nút thêm người ngồi sau ngay trên từng dòng.
 - Chỉ chủ hành trình và người được cấp quyền mới đổi đội hình (chặn trong app, chưa chặn ở Firestore). 
 - Lựa chọn chỗ ngồi hiện tên xe thay cho chữ rider: **Tự lái xe (CB500X)**, **Ngồi sau Tí (CB500X)**. Điền tên xe ở hồ sơ thành viên. **Cần deploy lại `firestore.rules`** (thêm trường `pos`).
 ## Giờ xuất phát & phân quyền (v6.5)

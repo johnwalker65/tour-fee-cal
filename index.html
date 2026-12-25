@@ -1648,7 +1648,7 @@ const VI = {
 "Lineup": "Đội hình",
 "Convoy lineup": "Đội hình chạy",
 "Share lineup": "Chia sẻ đội hình",
-"Riding order from the front. Position 1 leads and the last bike sweeps. Tap a name to edit the profile.": "Thứ tự chạy từ đầu đoàn. Vị trí 1 dẫn đoàn, xe cuối là hậu vệ đoàn. Bấm tên để sửa hồ sơ.",
+"Riding order from the front. Position 1 leads and the last bike sweeps. Tap a name to edit the profile.": "Thứ tự chạy từ đầu đoàn. Vị trí 1 dẫn đoàn, xe cuối chốt đoàn. Bấm tên để sửa hồ sơ.",
 "Add the crew first, then set who rides where.": "Thêm thành viên trước, rồi xếp ai chạy vị trí nào.",
 "Only the owner or approved editors can change the lineup.": "Chỉ chủ hành trình hoặc người được cấp quyền mới đổi được đội hình.",
 "Position {0}": "Vị trí {0}",
@@ -2299,8 +2299,8 @@ const STOP_KINDS = [
 const ROLES = [
   /* id = value stored in the data (do not rename); label / vi = what people see */
   {id:'', label:'Rider', vi:'Thành viên', cls:''},
-  {id:'Lead dẫn đoàn', label:'Road Captain', vi:'Trưởng đoàn', cls:'lead'},
-  {id:'Chốt đoàn', label:'Sweep Rider', vi:'Hậu vệ đoàn', cls:'sweep'},
+  {id:'Lead dẫn đoàn', label:'Road Captain', vi:'Dẫn đoàn', cls:'lead'},
+  {id:'Chốt đoàn', label:'Sweep Rider', vi:'Chốt đoàn', cls:'sweep'},
   {id:'Thủ quỹ', label:'Treasurer', vi:'Thủ quỹ', cls:'fund'},
   {id:'Kỹ thuật / Y tế', label:'Tech & Medic Support', vi:'Hỗ trợ kỹ thuật & y tế', cls:'tech'}
 ];
@@ -6069,7 +6069,7 @@ document.addEventListener('submit', e => {
 });
 
 /* ---------- v7.13: App Settings tab, Dark mode, Fuel threshold, Full Backup & Force Update ---------- */
-const APP_VERSION = 'v7.15.1';
+const APP_VERSION = 'v7.15.2';
 const THEME_KEY = 'ride-ledger-theme';
 const PALETTE_KEY = 'ride-ledger-palette';
 const PALETTES = {
