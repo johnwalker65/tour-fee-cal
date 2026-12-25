@@ -1648,12 +1648,12 @@ const VI = {
 "Lineup": "Đội hình",
 "Convoy lineup": "Đội hình chạy",
 "Share lineup": "Chia sẻ đội hình",
-"Riding order from the front. Position 1 leads and the last bike sweeps. Tap a name to edit the profile.": "Thứ tự chạy từ đầu đoàn. Vị trí 1 dẫn đoàn, xe cuối chốt đoàn. Bấm tên để sửa hồ sơ.",
+"Riding order from the front. Position 1 leads and the last bike sweeps. Tap a name to edit the profile.": "Thứ tự chạy từ đầu đoàn. Vị trí 1 dẫn đoàn, xe cuối là hậu vệ đoàn. Bấm tên để sửa hồ sơ.",
 "Add the crew first, then set who rides where.": "Thêm thành viên trước, rồi xếp ai chạy vị trí nào.",
 "Only the owner or approved editors can change the lineup.": "Chỉ chủ hành trình hoặc người được cấp quyền mới đổi được đội hình.",
 "Position {0}": "Vị trí {0}",
 "Front": "Đầu đoàn",
-"Rear": "Chốt đoàn",
+"Rear": "Cuối đoàn",
 "Move forward": "Dời lên trước",
 "Move back": "Dời ra sau",
 "Own bike ({0})": "Tự lái xe ({0})",
@@ -2275,7 +2275,8 @@ const LEGACY_SVG = {
 };
 const CAT_EN = {'Xăng dầu':'Fuel','Ăn uống':'Food','Nghỉ đêm':'Lodging','Sửa xe':'Bike repair','Cà phê / Trạm':'Coffee / Stops','Vé / Khác':'Tickets / Other','Di chuyển':'Transport','Ở':'Lodging','Vé tham quan':'Tickets','Vui chơi':'Fun','Khác':'Other'};
 const catLabel = n => lang === 'vi' ? n : (CAT_EN[n] || n);
-const roleName = r => lang === 'vi' ? (r.id || 'Thành viên') : r.label;
+const roleName = r => lang === 'vi' ? (r.vi || r.id || 'Thành viên') : r.label;
+const roleLabelOf = id => { const r = ROLES.find(x => x.id === id); return r ? roleName(r) : id; };
 const catSvg = n => (CATS.find(c => c.name === n)?.svg) || LEGACY_SVG[n] || ICONS.ticket;
 
 const SHARE_STEPS = [1, 2, 0.5, 1.5, 3];
@@ -2296,11 +2297,12 @@ const STOP_KINDS = [
   {id:'sleep', label:'Overnight', svg:ICONS.camp}
 ];
 const ROLES = [
-  {id:'', label:'Member', cls:''},
-  {id:'Lead dẫn đoàn', label:'Lead rider', cls:'lead'},
-  {id:'Chốt đoàn', label:'Sweep', cls:'sweep'},
-  {id:'Thủ quỹ', label:'Treasurer', cls:'fund'},
-  {id:'Kỹ thuật / Y tế', label:'Mechanic / Medic', cls:'tech'}
+  /* id = value stored in the data (do not rename); label / vi = what people see */
+  {id:'', label:'Rider', vi:'Thành viên', cls:''},
+  {id:'Lead dẫn đoàn', label:'Road Captain', vi:'Trưởng đoàn', cls:'lead'},
+  {id:'Chốt đoàn', label:'Sweep Rider', vi:'Hậu vệ đoàn', cls:'sweep'},
+  {id:'Thủ quỹ', label:'Treasurer', vi:'Thủ quỹ', cls:'fund'},
+  {id:'Kỹ thuật / Y tế', label:'Tech & Medic Support', vi:'Hỗ trợ kỹ thuật & y tế', cls:'tech'}
 ];
 const BIKER_GEAR_PRESET = [
   {title:'Tire repair kit + mini electric pump', group:'team'},
@@ -4726,7 +4728,7 @@ function fullPlanText() {
   let s = L('🏍️ TRIP PLAN: {0}\n', t.name.toUpperCase());
   if (t.startDate) s += L('Departure: {0}', t.startDate);
   if (totalKm) s += `${t.startDate ? ' | ' : ''}${L('Total route: ~{0} km', totalKm)}`;
-  s += L('\nCrew ({0} riders, {1} bikes): ', n, bikeCount(t)) + (n ? crewOrder(t).map(m => m.name + (m.role ? ` [${m.role}]` : '') + (riderOf(m, t) ? ` (${L('Pillion of {0}', riderOf(m, t).name)})` : '')).join(', ') : L('Not set yet')) + '\n';
+  s += L('\nCrew ({0} riders, {1} bikes): ', n, bikeCount(t)) + (n ? crewOrder(t).map(m => m.name + (m.role ? ` [${roleLabelOf(m.role)}]` : '') + (riderOf(m, t) ? ` (${L('Pillion of {0}', riderOf(m, t).name)})` : '')).join(', ') : L('Not set yet')) + '\n';
 
   if (t.stops?.length) {
     s += L('\n📍 ITINERARY:\n');
@@ -5837,7 +5839,7 @@ function renderSosSheet() {
   $('sosBody').innerHTML = `
     ${calls.length ? `<div class="sos-calls">${calls.map(m => {
       const tel = String(m.phone).replace(/[^\d+]/g, '');
-      return `<a class="call-btn" href="tel:${esc(tel)}">${ICONS.phone}${esc(L('Call {0}', m.name))} (${esc(L(ROLES.find(r => r.id === m.role)?.label || m.role))})</a>`;
+      return `<a class="call-btn" href="tel:${esc(tel)}">${ICONS.phone}${esc(L('Call {0}', m.name))} (${esc(roleLabelOf(m.role))})</a>`;
     }).join('')}</div>` : ''}
     <div class="sos-gps"><span>${esc(gpsText)}</span><button type="button" class="btn sm ghost" id="sosRetryGps">${esc(L('Retry GPS'))}</button></div>
     <div class="field">
@@ -6067,7 +6069,7 @@ document.addEventListener('submit', e => {
 });
 
 /* ---------- v7.13: App Settings tab, Dark mode, Fuel threshold, Full Backup & Force Update ---------- */
-const APP_VERSION = 'v7.15.0';
+const APP_VERSION = 'v7.15.1';
 const THEME_KEY = 'ride-ledger-theme';
 const PALETTE_KEY = 'ride-ledger-palette';
 const PALETTES = {
