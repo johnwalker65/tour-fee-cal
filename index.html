@@ -161,8 +161,9 @@
   .seg button{
     flex:1;background:none;border:none;border-radius:11px;padding:8px 6px;
     font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:16px;letter-spacing:.02em;
-    color:var(--muted);min-height:38px;
+    color:var(--muted);min-height:38px;white-space:nowrap;
   }
+  @media (max-width:420px){.seg button{font-size:14.5px;letter-spacing:0;padding:8px 3px}}
   .seg button[aria-selected="true"]{
     background:var(--card);color:var(--accent);box-shadow:0 2px 8px rgba(70,45,10,.12);
   }
@@ -569,7 +570,7 @@
   .lineup-list .lineup-row{padding-left:0;padding-right:0}
   .lineup-list .lineup-row.pillion-row{padding:6px 0 12px 46px;border-top:none}
   .lineup-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:7px}
-  .lineup-actions .lineup-role{margin-top:0;width:auto;flex:1 1 130px;max-width:190px}
+  .lineup-actions .lineup-role{margin-top:0;width:auto;flex:1 1 110px;max-width:150px}
   .lineup-main .who-name{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-weight:700}
   .lineup-sub{font-size:13px;color:var(--muted);margin-top:2px;word-break:break-word}
   .lineup-role{margin-top:7px;padding:6px 10px;font-size:13px;min-height:0;width:100%;max-width:220px}
@@ -1023,6 +1024,10 @@
   .share-chip.on{border-color:var(--brand);color:var(--accent,var(--brand))}
   .sos-sms{display:flex;flex-direction:column;gap:8px;margin-top:10px}
   .sos-offline{background:#FFF6E0;border:1.5px solid #F59E0B;color:#7A4A00;border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px}
+  .hint-fold{margin-top:8px}
+  .hint-fold summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--muted);list-style:none}
+  .hint-fold summary::before{content:'ⓘ ';}
+  .hint-fold summary::-webkit-details-marker{display:none}
   .about-box{text-align:center;padding:8px 4px 2px}
   .about-box img{width:min(170px,54%);height:auto;margin-bottom:8px}
   .about-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}
@@ -1102,7 +1107,7 @@
           </div>
           <select class="input" id="memberSeat" aria-label="Seat" style="margin-top:8px"></select>
         </form>
-        <div class="hint" style="margin-top:8px">Tap a name to edit bike/plate, phone and seat. Use the arrows to set the riding order and the menu to assign roles. Pillion passengers count as crew members too.</div>
+        <details class="hint-fold"><summary>Tips</summary><div class="hint">Tap a name to edit bike/plate, phone and seat. Use the arrows to set the riding order and the menu to assign roles. Pillion passengers count as crew members too.</div></details>
       </div>
       <div class="card" id="memberList"></div>
     </section>
@@ -1712,6 +1717,8 @@ const VI = {
 "Unplanned stop": "Điểm phát sinh",
 "Turn on crew alerts": "Bật thông báo đoàn",
 "Undo": "Hoàn tác",
+"Code": "Mã",
+"Tips": "Mẹo",
 "Stop deleted": "Đã xoá điểm dừng",
 "Stop marked done": "Đã đánh dấu xong điểm dừng",
 "Drive mode": "Chế độ lái",
@@ -2448,7 +2455,7 @@ function updateSyncPill() {
   const t = trip();
   const btn = $('syncBtn'), lbl = $('syncLabel');
   btn.classList.remove('live', 'pending');
-  if (!t.code) { lbl.textContent = L('Trip code'); return; }
+  if (!t.code) { lbl.textContent = L('Code'); return; }
   const anyPending = !isOnline || !fb || Object.values(pendingState).some(Boolean);
   if (anyPending) {
     btn.classList.add('pending');
@@ -3192,12 +3199,12 @@ function renderRouteView(t, totalKm, doneStops) {
         </div>
       </div>
       <div class="route-actions">
-        ${t.code ? '' : `<button class="btn sm" id="openSyncBtn">🔗 ${L('Create trip code')}</button>`}
         ${stops.length ? `<button class="btn sm" id="driveOpenBtn">🏍️ ${L('Drive mode')}</button>` : ''}
-        <button class="btn sm" id="adhocStopBtn">🚧 ${L('Unplanned stop')}</button>
+        ${t.code ? '' : `<button class="btn sm ghost" id="openSyncBtn">🔗 ${L('Create trip code')}</button>`}
+        <button class="btn sm ghost" id="adhocStopBtn">🚧 ${L('Unplanned stop')}</button>
         <button class="btn sm sos-btn" id="sosOpenBtn">🆘 SOS</button>
         ${pushControlHtml(t)}
-        ${canEditRoute(t) && stops.length ? `<button class="btn sm ghost" id="clearRouteBtn" style="color:var(--danger);border-color:#FBCFCB">🗑️ ${L('Clear route')}</button>` : ''}
+        ${canEditRoute(t) && stops.length ? `<button class="btn sm ghost" id="clearRouteBtn" style="color:var(--danger);border-color:transparent;background:none;margin-left:auto">🗑️ ${L('Clear route')}</button>` : ''}
       </div>
       ${t.code && !canEditRoute(t) ? `<div class="viewer-note">🔒 <span>${L('View only. The owner decides who can edit the route.')}</span></div>` : ''}
     </div>`;
@@ -6069,7 +6076,7 @@ document.addEventListener('submit', e => {
 });
 
 /* ---------- v7.13: App Settings tab, Dark mode, Fuel threshold, Full Backup & Force Update ---------- */
-const APP_VERSION = 'v7.15.2';
+const APP_VERSION = 'v7.15.3';
 const THEME_KEY = 'ride-ledger-theme';
 const PALETTE_KEY = 'ride-ledger-palette';
 const PALETTES = {

@@ -2,9 +2,9 @@
 
 App PWA 1 file (`index.html`, vanilla JS, không build) lên kế hoạch + chia tiền tour biker. Sổ chung realtime qua Firebase Firestore (project `chot-cung-biker-65`, đăng nhập ẩn danh).
 
-## Hiện trạng (cập nhật 25/12/2026; repo ở v7.15.2)
+## Hiện trạng (cập nhật 25/12/2026; repo ở v7.15.3)
 - Bản chạy thật: https://rideledger.pages.dev/ (Cloudflare Pages). Link cũ GitHub Pages đã bỏ, đừng thêm lại redirect/service worker cũ.
-- Version: **v7.15.2**. Mỗi lần đổi code phải tăng `VERSION` trong `sw.js` để máy cũ nhận bản mới.
+- Version: **v7.15.3**. Mỗi lần đổi code phải tăng `VERSION` trong `sw.js` để máy cũ nhận bản mới.
 - Đã xong: gợi ý cài app ra màn hình chính (sheet Add to Home Screen / Later, nhớ "để sau" 1 tuần, hướng dẫn riêng cho iPhone và cho link mở trong Zalo/Messenger; code ở cuối `index.html`, mục "Install (PWA & Mobile Home Screen Prompt)", key localStorage `ride-ledger-install-snooze` / `ride-ledger-installed`). Web không tự thêm icon được nếu người dùng không bấm, nên đây là mức tự động tối đa. Mới đọc code, chưa test trên nhiều máy thật.
 - `firestore.rules` đã sửa cho khớp client v7.8 (thêm field `by` ở `members` và `expenses`) và đã được deploy. Test rules (xem dưới) 57/57 pass ngày 22/12/2026.
 
@@ -58,7 +58,7 @@ Báo cho cả đoàn khi có: điểm phát sinh, giờ xuất phát (tick "Thô
 - **Màu giao diện**: 5 bảng màu (Hoàng hôn mặc định, Biển, Rừng, Lửa, Than chì), lưu ở `localStorage['ride-ledger-palette']`, áp bằng `html[data-palette]`. Thêm bảng màu mới: thêm vào `PALETTES` (JS) và một khối CSS `html[data-palette="..."]` (xem khối "v7.14 colour palettes", sinh theo mẫu của các bảng đã có). Trang trí mùa lễ vẫn đè lên bảng màu trong mùa.
 - **Chế độ hiển thị**: Sáng / Tối / Theo máy (`getThemeMode()` là lựa chọn, `getThemePref()` là giá trị đang hiển thị).
 
-## Tên vai trò (v7.15.2)
+## Tên vai trò (v7.15.3)
 Giá trị lưu trong dữ liệu (`role`) **không đổi**: `Lead dẫn đoàn`, `Chốt đoàn`, `Thủ quỹ`, `Kỹ thuật / Y tế`. Chỉ tên hiển thị đổi, khai báo trong `ROLES` (`vi` và `label`): Dẫn đoàn / Road Captain, Chốt đoàn / Sweep Rider, Thủ quỹ / Treasurer, Hỗ trợ kỹ thuật & y tế / Tech & Medic Support, Thành viên / Rider. Đừng đổi `id`, vì code, SOS, đồng bộ và dữ liệu cũ dựa vào đó. Dùng `roleLabelOf(id)` để hiển thị.
 
 ## Quy ước
