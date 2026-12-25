@@ -149,7 +149,7 @@
   .gauge-cell.primary .gauge-label{color:rgba(255,255,255,.85)}
   .gauge-cell.primary .odometer-val{color:#fff}
 
-  main{flex:1;padding:12px 14px calc(108px + var(--safe-b))}
+  main{flex:1;padding:12px 14px calc(168px + var(--safe-b))} /* room for the floating button above the tab bar */
   .view{display:none}
   .view.active{display:block}
 
@@ -922,7 +922,41 @@
   .set-lbl span{display:block;font-size:12px;color:var(--muted);margin-top:1px}
   .set-seg{display:inline-flex;gap:3px;background:var(--soft2);padding:3px;border-radius:11px;flex:0 0 auto}
   .set-seg button{border:none;background:none;padding:6px 10px;border-radius:8px;font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap}
-  .set-seg button[aria-pressed="true"]{background:var(--card);color:var(--brand);box-shadow:var(--shadow-sm)}
+  .set-seg button[aria-pressed="true"]{background:var(--card);color:var(--accent,var(--brand));box-shadow:var(--shadow-sm)}
+  html[data-theme="dark"] .set-seg button[aria-pressed="true"]{color:var(--brand)}
+  body.welcome .toast{bottom:calc(16px + var(--safe-b))}
+  .toast.has-undo{pointer-events:auto;display:flex;align-items:center;gap:10px;padding-right:8px}
+  .toast-undo{background:rgba(255,255,255,.14);border:none;color:#FFC56B;font-weight:800;font-size:14px;padding:6px 14px;border-radius:999px;min-height:36px}
+  /* drive mode: big, high contrast, one-hand use */
+  .drive{position:fixed;inset:0;z-index:90;background:#0E1513;color:#fff;display:flex;flex-direction:column;gap:14px;padding:calc(12px + var(--safe-t)) 16px calc(16px + var(--safe-b));overflow:auto}
+  .drive[hidden]{display:none}
+  .drive-top{display:flex;align-items:center;gap:10px}
+  .drive-day{flex:1;min-width:0;font-family:"Barlow Condensed","Be Vietnam Pro",sans-serif;font-weight:700;font-size:22px;line-height:1.1}
+  .drive-day small{display:block;font-size:14px;font-weight:500;color:#B9C9C0;letter-spacing:.02em}
+  .drive-clock{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+  .drive-x,.drive-sos{min-width:56px;min-height:56px;border-radius:16px;font-weight:800;font-size:18px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff}
+  .drive-sos{background:#B3262E;border-color:#FF8A8F}
+  .drive-k{font-size:14px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#FFC56B;margin-top:6px}
+  .drive-title{font-family:"Barlow Condensed","Be Vietnam Pro",sans-serif;font-weight:700;font-size:42px;line-height:1.05;overflow-wrap:anywhere}
+  .drive-meta{font-size:22px;color:#E4EEE8}
+  .drive-note{font-size:18px;color:#B9C9C0}
+  .drive-warn{background:#5A3A00;border:2px solid #FFB02E;color:#FFE2A8;border-radius:14px;padding:10px 14px;font-weight:700;font-size:18px}
+  .drive-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:78px;border-radius:20px;border:none;font-size:26px;font-weight:800;text-decoration:none;font-family:"Barlow Condensed","Be Vietnam Pro",sans-serif;letter-spacing:.02em}
+  .drive-go{background:linear-gradient(135deg,#FFB02E,#EE6A1C);color:#1B1000}
+  .drive-done{background:#1E8E4F;color:#fff}
+  .drive-left{font-size:20px;font-weight:700;color:#FFC56B}
+  .drive-then{border-top:1px solid rgba(255,255,255,.18);padding-top:10px;display:flex;flex-direction:column;gap:6px}
+  .drive-then div{font-size:18px;color:#D5E2DB}
+  .drive-then b{color:#fff}
+  .drive-wake{font-size:14px;color:#B9C9C0;text-align:center;margin-top:auto}
+  .share-box summary{cursor:pointer;font-weight:700;color:var(--muted)}
+  .share-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line2)}
+  .share-row span.share-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .share-row .share-amt{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+  .share-chip{min-width:52px;min-height:40px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;font-size:16px}
+  .share-chip.on{border-color:var(--brand);color:var(--accent,var(--brand))}
+  .sos-sms{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .sos-offline{background:#FFF6E0;border:1.5px solid #F59E0B;color:#7A4A00;border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px}
   .about-box{text-align:center;padding:8px 4px 2px}
   .about-box img{width:min(170px,54%);height:auto;margin-bottom:8px}
   .about-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}
@@ -1099,6 +1133,11 @@
         <span class="field-label">Split between <button type="button" class="link-btn" id="toggleAll">Select / clear all</button></span>
         <div class="pills" id="splitPills" aria-label="Split between"></div>
       </div>
+      <details class="field share-box" id="shareBox">
+        <summary>Uneven split (optional)</summary>
+        <div class="hint" style="margin:6px 0">Tap a number to change someone's share: ½, 1, 1½, 2 or 3 parts.</div>
+        <div id="shareRows"></div>
+      </details>
       <div class="field">
         <label for="expDate">Ride date</label>
         <input class="input" type="date" id="expDate">
@@ -1411,6 +1450,7 @@
 
 <input type="file" id="kmlFile" multiple hidden>
 <input type="file" id="importAllFile" accept=".json,application/json" hidden>
+<div class="drive" id="driveMode" role="dialog" aria-modal="true" aria-label="Drive mode" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="crew-alert" id="crewAlert" role="alert" aria-live="assertive"></div>
 
@@ -1605,6 +1645,31 @@ const VI = {
 "Unplanned": "Phát sinh",
 "Unplanned stop": "Điểm phát sinh",
 "Turn on crew alerts": "Bật thông báo đoàn",
+"Undo": "Hoàn tác",
+"Stop deleted": "Đã xoá điểm dừng",
+"Stop marked done": "Đã đánh dấu xong điểm dừng",
+"Drive mode": "Chế độ lái",
+"Arrived, mark done": "Đã tới, đánh dấu xong",
+"Navigate": "Chỉ đường",
+"Left today: {0} km": "Hôm nay còn: {0} km",
+"Then": "Sau đó",
+"Screen stays on": "Màn hình luôn sáng",
+"Screen may turn off on this phone": "Máy này có thể tự tắt màn hình",
+"Exit drive mode": "Thoát chế độ lái",
+"No stops left today": "Hết điểm dừng hôm nay",
+"Uneven split (optional)": "Chia không đều (tuỳ chọn)",
+"Tap a number to change someone's share: ½, 1, 1½, 2 or 3 parts.": "Bấm vào số để đổi phần của từng người: ½, 1, 1½, 2 hoặc 3 phần.",
+"uneven shares": "chia theo phần",
+"Export CSV": "Xuất file CSV",
+"Paid out": "Đã chi",
+"Cost share": "Phần chi phí",
+"Net balance": "Chênh lệch",
+"CSV saved": "Đã tạo file CSV",
+"No signal: use SMS to reach the crew": "Không có mạng: hãy gửi SMS cho đoàn",
+"SMS to {0}": "SMS cho {0}",
+"SMS to the whole crew ({0})": "SMS cho cả đoàn ({0})",
+"Add phone numbers in the crew profiles to send SOS by SMS.": "Thêm số điện thoại vào hồ sơ thành viên để gửi SOS bằng SMS.",
+"No signal: SOS is saved and will send when you are back online. Use SMS to reach the crew now.": "Không có mạng: SOS đã lưu và sẽ gửi khi có sóng lại. Hãy gửi SMS cho đoàn ngay.",
 "Turn off crew alerts": "Tắt thông báo đoàn",
 "Crew alerts are off": "Đã tắt thông báo đoàn",
 "Could not turn on crew alerts": "Không bật được thông báo đoàn",
@@ -2139,6 +2204,16 @@ const catLabel = n => lang === 'vi' ? n : (CAT_EN[n] || n);
 const roleName = r => lang === 'vi' ? (r.id || 'Thành viên') : r.label;
 const catSvg = n => (CATS.find(c => c.name === n)?.svg) || LEGACY_SVG[n] || ICONS.ticket;
 
+const SHARE_STEPS = [1, 2, 0.5, 1.5, 3];
+const SHARE_ALLOWED = new Set(SHARE_STEPS);
+const shareTxt = w => w === 0.5 ? '½' : w === 1.5 ? '1½' : String(w);
+/* weights: map member id -> share (only for expenses split unevenly) */
+function expenseWeights(e) {
+  const o = {};
+  if (!Array.isArray(e.weights) || !Array.isArray(e.split) || e.weights.length !== e.split.length) return o;
+  e.split.forEach((id, i) => { const x = Number(e.weights[i]); o[id] = SHARE_ALLOWED.has(x) ? x : 1; });
+  return o;
+}
 const STOP_KINDS = [
   {id:'run', label:'Ride', svg:ICONS.road},
   {id:'fuel', label:'Fuel', svg:ICONS.fuel},
@@ -2379,16 +2454,19 @@ function cleanMemberDoc(m) {
   };
 }
 function cleanExpenseDoc(e) {
+  const split = (Array.isArray(e.split) ? e.split : []).filter(Boolean).map(x => String(x).slice(0, 40)).slice(0, 150);
+  const wm = expenseWeights(e), weights = split.map(id => wm[id] || 1);
   return {
     desc: String(e.desc || e.cat || 'Expense').trim().slice(0, 200) || 'Expense',
     amount: Math.min(10000000000, Math.max(1, Math.round(Number(e.amount) || 1))),
     payer: String(e.payer || '').slice(0, 40),
     cat: String(e.cat || 'Vé / Khác').slice(0, 40),
-    split: (Array.isArray(e.split) ? e.split : []).filter(Boolean).map(x => String(x).slice(0, 40)).slice(0, 150),
+    split: split,
     date: String(e.date || '').slice(0, 16),
     ts: Number(e.ts) || Date.now(),
     ...(e.by ? {by: String(e.by).slice(0, 128)} : {}),
-    ...(isImgData(e.photo) ? {photo: e.photo} : {})
+    ...(isImgData(e.photo) ? {photo: e.photo} : {}),
+    ...(weights.some(w => w !== 1) ? {weights} : {})
   };
 }
 function cleanStopDoc(s) {
@@ -2873,7 +2951,9 @@ function compute(t) {
       bal[treasId].directPaid += e.amount;
       bal[treasId].paid += e.amount;
     }
-    people.forEach(id => bal[id].share += e.amount / people.length);
+    const wm = expenseWeights(e);
+    const sumW = people.reduce((a, id) => a + (wm[id] || 1), 0);
+    people.forEach(id => bal[id].share += e.amount * (wm[id] || 1) / sumW);
   });
 
   const fundRemaining = fundCollected - fundSpent;
@@ -2974,6 +3054,7 @@ function render(fromSnapshot = false) {
   if ($('meSheet').open) fillJoinSheet();
 
   renderRouteView(t, totalKm, doneStops);
+  if (typeof driveOpen !== 'undefined' && driveOpen) renderDrive();
   if (document.activeElement?.closest('#view-prep')?.tagName !== 'INPUT') renderPrepView(t);
   renderMembersView(t);
   if (document.activeElement?.closest('#view-expenses')?.tagName !== 'INPUT') renderExpensesView(t, calc);
@@ -2990,6 +3071,13 @@ function dayStartRow(t, day) {
   return `<div class="day-start"><span>🕒 ${d ? `${L('Departs')} <b>${esc(d.start)}</b>` : `<em>${L('Departure time not set')}</em>`}</span>${edit ? `<button class="btn sm ghost" data-day-start="${day}">${d ? L('Change') : L('Set departure time')}</button>` : ''}</div>`;
 }
 
+function setStopDone(t, s, done) {
+  s.done = done; render(true);
+  if (fb && t.code) {
+    const ref = fb.doc(fb.db, 'trips', t.code, 'stops', s.id);
+    if (canEditRoute(t)) fb.setDoc(ref, cleanStopDoc(s)); else fb.updateDoc(ref, {done: s.done});
+  }
+}
 function renderRouteView(t, totalKm, doneStops) {
   const el = $('view-route');
   const stops = [...(t.stops || [])].sort((a, b) => (a.day - b.day) || String(a.time || '99:99').localeCompare(String(b.time || '99:99')) || (a.created - b.created));
@@ -3029,6 +3117,7 @@ function renderRouteView(t, totalKm, doneStops) {
       </div>
       <div class="route-actions">
         ${t.code ? '' : `<button class="btn sm" id="openSyncBtn">🔗 ${L('Create trip code')}</button>`}
+        ${stops.length ? `<button class="btn sm" id="driveOpenBtn">🏍️ ${L('Drive mode')}</button>` : ''}
         <button class="btn sm" id="adhocStopBtn">🚧 ${L('Unplanned stop')}</button>
         <button class="btn sm sos-btn" id="sosOpenBtn">🆘 SOS</button>
         ${pushControlHtml(t)}
@@ -3344,7 +3433,7 @@ function renderExpensesView(t, calc) {
         return `<button class="item" data-edit="${esc(e.id)}">
           <span class="cat-dot" aria-hidden="true">${catSvg(e.cat)}</span>
           <span class="item-main"><span class="item-title">${esc(e.desc)}</span>
-          <span class="item-sub">${isFund ? L('Paid from group fund') : esc(L('{0} paid', nameOf(e.payer, t)))}, ${all ? L('split with everyone') : L('split {0} people', e.split.length)}${isImgData(e.photo) ? ' 📎' : ''}</span></span>
+          <span class="item-sub">${isFund ? L('Paid from group fund') : esc(L('{0} paid', nameOf(e.payer, t)))}, ${all ? L('split with everyone') : L('split {0} people', e.split.length)}${Array.isArray(e.weights) ? ' · ' + L('uneven shares') : ''}${isImgData(e.photo) ? ' 📎' : ''}</span></span>
           <span class="item-amt">${fmt(e.amount)}</span></button>`;
       }).join('')}</div>`;
     }).join('');
@@ -3466,6 +3555,7 @@ function renderSummaryView(t, calc) {
         <button class="btn ghost block" id="shareImgBtn">${L('Share the settlement as an image')}</button>` : ''}
         ${n ? `<button class="btn ghost block" id="recapBtn">${L('Trip recap card')}</button>` : ''}
         <button class="btn ghost block" id="shareFullPlanBtn">${L('Share the full trip plan')}</button>
+        ${(t.expenses.length || n) ? `<button class="btn ghost block" id="exportCsvBtn">${L('Export CSV')}</button>` : ''}
       </div>
     </div>
 
@@ -3515,7 +3605,18 @@ $('fab').addEventListener('click', () => {
   else openExpense();
 });
 
-function toast(msg) { msg = L(msg); const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), Math.max(2300, msg.length * 45)); }
+function toast(msg) { msg = L(msg); const t = $('toast'); t.classList.remove('has-undo'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), Math.max(2300, msg.length * 45)); }
+
+/* Toast with an Undo button, for deletions and one-tap actions. */
+function toastUndo(msg, undo) {
+  const el = $('toast');
+  el.innerHTML = `<span>${esc(L(msg))}</span><button type="button" class="toast-undo">${esc(L('Undo'))}</button>`;
+  el.classList.add('show', 'has-undo');
+  clearTimeout(toast.h);
+  const hide = () => el.classList.remove('show');
+  toast.h = setTimeout(hide, 7000);
+  el.querySelector('button').onclick = () => { clearTimeout(toast.h); hide(); try { undo(); } catch {} };
+}
 
 /* ---------- Live Sync Sheet UI ---------- */
 function refreshSyncSheet() {
@@ -3954,11 +4055,15 @@ function adhocMessage(t, s) {
 }
 
 $('stopDelete').addEventListener('click', () => {
-  if (!askOk('Remove this stop from the route?')) return;
   const t = trip(), id = editingStopId;
+  const cur = t.stops.find(x => x.id === id);
   t.stops = t.stops.filter(x => x.id !== id);
-  $('stopSheet').close(); render(true); toast('Stop deleted');
+  $('stopSheet').close(); render(true);
   if (fb && t.code && id) fb.deleteDoc(fb.doc(fb.db, 'trips', t.code, 'stops', id));
+  if (cur) toastUndo('Stop deleted', () => {
+    t.stops.push(cur); render(true);
+    if (fb && t.code) fb.setDoc(fb.doc(fb.db, 'trips', t.code, 'stops', cur.id), cleanStopDoc(cur));
+  }); else toast('Stop deleted');
 });
 
 /* ---------- Members & Profile Sheet ---------- */
@@ -4055,6 +4160,10 @@ function deleteMember(m) {
       const nextSplit = ex.split.filter(id => id !== m);
       if (!nextSplit.length) { removedExpIds.push(ex.id); return null; }
       const copy = {...ex, split: nextSplit};
+      if (Array.isArray(ex.weights) && ex.weights.length === ex.split.length) {
+        copy.weights = ex.weights.filter((_, i) => ex.split[i] !== m);
+        if (copy.weights.every(w => w === 1)) delete copy.weights;
+      } else delete copy.weights;
       updatedExps.push(copy);
       return copy;
     }
@@ -4186,6 +4295,7 @@ function autoPairRooms(size) {
 
 /* ---------- Expense sheet ---------- */
 let editingId = null;
+let expWeights = {};
 function openExpense(id) {
   const t = trip();
   if (!t.members.length) { toast('Add your crew first'); go('members'); $('memberName').focus(); return; }
@@ -4213,6 +4323,8 @@ function openExpense(id) {
   $('payerPills').innerHTML = pill('radio', 'payer', FUND_ID, fundLabel, payer === FUND_ID)
     + crewOrder(t).map(m => pill('radio', 'payer', m.id, esc(m.name), m.id === payer)).join('');
   $('splitPills').innerHTML = crewOrder(t).map(m => pill('checkbox', 'split', m.id, esc(m.name), split.has(m.id))).join('');
+  expWeights = e ? expenseWeights(e) : {};
+  $('shareBox').open = Object.values(expWeights).some(w => w !== 1);
   updatePreview();
   $('expSheet').showModal();
   if (!e) setTimeout(() => $('expAmount').focus(), 50);
@@ -4220,11 +4332,31 @@ function openExpense(id) {
 function updatePreview() {
   const v = $('expAmount').value, n = parseAmount(v);
   $('amountPreview').textContent = !v ? L('Shortcuts work: 150k, 1.5m') : n > 10000000000 ? L('Maximum amount is 10 billion') : n ? '= ' + fmt(n) : L('Invalid amount');
+  renderShareRows();
 }
+function renderShareRows() {
+  const t = trip(), n = parseAmount($('expAmount').value) || 0;
+  const ids = new Set([...document.querySelectorAll('#splitPills input:checked')].map(i => i.value));
+  const rows = crewOrder(t).filter(m => ids.has(m.id));
+  const sum = rows.reduce((a, m) => a + (expWeights[m.id] || 1), 0) || 1;
+  $('shareRows').innerHTML = rows.map(m => {
+    const w = expWeights[m.id] || 1;
+    return `<div class="share-row"><span class="share-name">${esc(m.name)}</span>${n ? `<span class="share-amt">${esc(fmt(n * w / sum))}</span>` : ''}<button type="button" class="share-chip ${w !== 1 ? 'on' : ''}" data-share="${esc(m.id)}" aria-label="${esc(m.name)}: ×${shareTxt(w)}">×${shareTxt(w)}</button></div>`;
+  }).join('');
+}
+$('shareRows').addEventListener('click', e => {
+  const b = e.target.closest('[data-share]');
+  if (!b) return;
+  const id = b.dataset.share, cur = expWeights[id] || 1;
+  expWeights[id] = SHARE_STEPS[(SHARE_STEPS.indexOf(cur) + 1) % SHARE_STEPS.length];
+  renderShareRows();
+});
+$('splitPills').addEventListener('change', renderShareRows);
 $('expAmount').addEventListener('input', updatePreview);
 $('toggleAll').addEventListener('click', () => {
   const boxes = [...document.querySelectorAll('#splitPills input')];
   const allOn = boxes.every(b => b.checked); boxes.forEach(b => b.checked = !allOn);
+  renderShareRows();
 });
 $('expForm').addEventListener('submit', ev => {
   ev.preventDefault();
@@ -4247,6 +4379,10 @@ $('expForm').addEventListener('submit', ev => {
     expObj = {id: uid(), ts: Date.now(), desc, amount, payer, cat, split, date, ...(myUid() ? {by: myUid()} : {})};
     t.expenses.push(expObj);
   }
+  if (expObj) {
+    const weights = split.map(id => SHARE_ALLOWED.has(expWeights[id]) ? expWeights[id] : 1);
+    if (weights.some(w => w !== 1)) expObj.weights = weights; else delete expObj.weights;
+  }
   if (expObj) { if (expPhoto) expObj.photo = expPhoto; else delete expObj.photo; }
   localStorage.setItem(KEY + ':lastPayer', payer);
   $('expSheet').close(); render(true); toast(editingId ? 'Changes saved' : 'Expense saved');
@@ -4260,10 +4396,13 @@ $('expDelete').addEventListener('click', () => {
   const t = trip(), delId = editingId;
   const cur = t.expenses.find(x => x.id === delId);
   if (cur && !canDeleteExpense(cur, t)) { toast('Only the person who logged it, the owner or approved editors can delete this'); return; }
-  if (!askOk('Delete this expense?')) return;
   t.expenses = t.expenses.filter(x => x.id !== delId);
-  $('expSheet').close(); render(true); toast('Expense deleted');
+  $('expSheet').close(); render(true);
   if (fb && t.code && delId) fb.deleteDoc(fb.doc(fb.db, 'trips', t.code, 'expenses', delId));
+  if (cur) toastUndo('Expense deleted', () => {
+    t.expenses.push(cur); render(true);
+    if (fb && t.code) fb.setDoc(fb.doc(fb.db, 'trips', t.code, 'expenses', cur.id), cleanExpenseDoc(cur));
+  }); else toast('Expense deleted');
 });
 
 /* ---------- Global Delegated Events ---------- */
@@ -4321,13 +4460,7 @@ document.addEventListener('click', async e => {
   else if (el.dataset.accessDel) setAccessLevel(t, el.dataset.accessDel, false);
   else if (el.dataset.toggleStop) {
     const s = t.stops.find(x => x.id === el.dataset.toggleStop);
-    if (s) {
-      s.done = !s.done; render(true);
-      if (fb && t.code) {
-        const ref = fb.doc(fb.db, 'trips', t.code, 'stops', s.id);
-        if (canEditRoute(t)) fb.setDoc(ref, cleanStopDoc(s)); else fb.updateDoc(ref, {done: s.done});
-      }
-    }
+    if (s) setStopDone(t, s, !s.done);
   }
   else if (el.id === 'presetGearBtn') {
     const existing = new Set(t.gears.map(g => g.title.toLowerCase()));
@@ -5169,7 +5302,7 @@ function applySeason(silent = false) {
   }
   document.body.appendChild(fx);
   // countdown: one greeting toast each time the app is opened
-  if (!silent) setTimeout(() => toast(seasonText()), 1400);
+  if (!silent) setTimeout(() => { if (!document.body.classList.contains('welcome')) toast(seasonText()); }, 1400);
 }
 
 /* ---------- v7.11: VietQR payments, receipt photos, weather, share cards ---------- */
@@ -5475,6 +5608,128 @@ function renderPassportBox() {
   </div>`;
 }
 
+/* ---------- Drive mode: big next-stop screen, keeps the display awake ---------- */
+let driveOpen = false, driveWake = null, driveClockTimer = null;
+const sortedStops = t => [...(t.stops || [])].sort((a, b) => (a.day - b.day) || String(a.time || '99:99').localeCompare(String(b.time || '99:99')) || (a.created - b.created));
+const hhmm = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+function renderDrive() {
+  const t = trip(), stops = sortedStops(t);
+  const next = stops.find(x => !x.done);
+  const done = stops.filter(x => x.done).length;
+  const day = next ? (next.day || 1) : (stops.length ? (stops[stops.length - 1].day || 1) : 1);
+  const leftKm = stops.filter(x => !x.done && (x.day || 1) === day).reduce((a, x) => a + (Number(x.km) || 0), 0);
+  const upcoming = stops.filter(x => !x.done && x !== next).slice(0, 3);
+  let warn = 0;
+  if (next) {
+    const limit = getFuelWarnKm(); let since = 0;
+    for (const x of stops) {
+      since += Number(x.km) || 0;
+      if (x.kind === 'fuel') since = 0;
+      if (x === next) { if (x.kind !== 'fuel' && limit > 0 && since >= limit) warn = Math.round(since); break; }
+    }
+  }
+  const url = next ? mapsHref(next.place) : '';
+  const kind = next ? (STOP_KINDS.find(x => x.id === next.kind) || STOP_KINDS[0]) : null;
+  $('driveMode').setAttribute('aria-label', L('Drive mode'));
+  $('driveMode').innerHTML = `
+    <div class="drive-top">
+      <div class="drive-day">${esc(routeDayTitle(t.startDate, day))}<small>${esc(t.name)} · ${done}/${stops.length}</small></div>
+      <div class="drive-clock" id="driveClock">${hhmm()}</div>
+      <button type="button" class="drive-sos" data-drive="sos" aria-label="SOS">SOS</button>
+      <button type="button" class="drive-x" data-drive="close" aria-label="${esc(L('Exit drive mode'))}">✕</button>
+    </div>
+    ${next ? `
+      <div class="drive-k">${esc(L('Next stop'))}${kind ? ' · ' + esc(L(kind.label)) : ''}</div>
+      <div class="drive-title">${esc(next.title)}</div>
+      <div class="drive-meta">${[next.time, next.km ? '+' + Number(next.km) + ' km' : '', next.place && !/^https?:/i.test(next.place) ? next.place : ''].filter(Boolean).map(esc).join(' · ')}</div>
+      ${next.note ? `<div class="drive-note">${esc(next.note)}</div>` : ''}
+      ${warn ? `<div class="drive-warn">⛽ ${esc(L('{0} km since fuel', warn))}</div>` : ''}
+      ${url ? `<a class="drive-btn drive-go" href="${esc(url)}" target="_blank" rel="noopener">📍 ${esc(L('Navigate'))}</a>` : ''}
+      <button type="button" class="drive-btn drive-done" data-drive="done">✓ ${esc(L('Arrived, mark done'))}</button>
+      <div class="drive-left">${esc(L('Left today: {0} km', numLoc(leftKm)))}</div>
+      ${upcoming.length ? `<div class="drive-then"><div class="drive-k" style="margin:0">${esc(L('Then'))}</div>${upcoming.map(x => `<div><b>${esc(x.time || '--:--')}</b> ${esc(x.title)}${x.day !== (next.day || 1) ? ' · ' + esc(L('Day {0}', x.day)) : ''}</div>`).join('')}</div>` : ''}`
+    : `<div class="drive-k">🏁</div><div class="drive-title">${esc(L('Route complete! All stops are done.'))}</div>`}
+    <div class="drive-wake">${driveWake ? '☀️ ' + esc(L('Screen stays on')) : esc(L('Screen may turn off on this phone'))}</div>`;
+}
+async function driveWakeOn() {
+  try {
+    if (!('wakeLock' in navigator) || driveWake) return;
+    driveWake = await navigator.wakeLock.request('screen');
+    driveWake.addEventListener('release', () => { driveWake = null; if (driveOpen) renderDrive(); });
+  } catch {}
+  if (driveOpen) renderDrive();
+}
+function openDrive() {
+  if (!(trip().stops || []).length) return;
+  driveOpen = true;
+  $('driveMode').hidden = false;
+  document.body.style.overflow = 'hidden';
+  renderDrive();
+  driveWakeOn();
+  clearInterval(driveClockTimer);
+  driveClockTimer = setInterval(() => { const c = $('driveClock'); if (c) c.textContent = hhmm(); }, 15000);
+  setTimeout(() => $('driveMode').querySelector('.drive-done, .drive-x')?.focus(), 50);
+}
+function closeDrive() {
+  driveOpen = false;
+  $('driveMode').hidden = true;
+  document.body.style.overflow = '';
+  clearInterval(driveClockTimer);
+  try { driveWake && driveWake.release(); } catch {}
+  driveWake = null;
+}
+document.addEventListener('visibilitychange', () => { if (driveOpen && document.visibilityState === 'visible') driveWakeOn(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && driveOpen && !document.querySelector('dialog[open]')) closeDrive(); });
+document.addEventListener('click', e => {
+  if (e.target.closest('#driveOpenBtn')) { openDrive(); return; }
+  const b = e.target.closest('[data-drive]');
+  if (!b) return;
+  if (b.dataset.drive === 'close') closeDrive();
+  else if (b.dataset.drive === 'sos') { sosState.note = ''; $('sosSheet').showModal(); fetchSosGps(); }
+  else if (b.dataset.drive === 'done') {
+    const t = trip(), next = sortedStops(t).find(x => !x.done);
+    if (!next) return;
+    setStopDone(t, next, true);
+    try { navigator.vibrate?.(40); } catch {}
+    toastUndo('Stop marked done', () => setStopDone(t, next, false));
+  }
+});
+
+/* ---------- CSV export (opens in Excel / Google Sheets, UTF-8 with BOM for Vietnamese) ---------- */
+function buildCsv(t) {
+  const q = v => { v = String(v ?? ''); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const row = a => a.map(q).join(',');
+  const c = compute(t), tr = settle(c.bal);
+  const L2 = [];
+  L2.push(row([L('Trip'), t.name, t.startDate || '']));
+  L2.push('');
+  L2.push(row([L('Date'), L('What was it for'), L('Category'), L('Amount'), L('Paid from'), L('Split between'), L('Uneven split (optional)')]));
+  [...t.expenses].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || a.ts - b.ts).forEach(e => {
+    const wm = expenseWeights(e);
+    L2.push(row([e.date || '', e.desc, catLabel(e.cat), Math.round(e.amount), nameOf(e.payer, t),
+      (e.split || []).map(id => nameOf(id, t)).join(' / '),
+      Array.isArray(e.weights) ? (e.split || []).map(id => nameOf(id, t) + ' x' + (wm[id] || 1)).join(' / ') : '']));
+  });
+  L2.push('');
+  L2.push(row([L('Balance per rider'), L('Paid out'), L('Cost share'), L('Net balance')]));
+  crewOrder(t).forEach(m => { const b = c.bal[m.id]; if (b) L2.push(row([m.name, Math.round(b.paid), Math.round(b.share), Math.round(b.paid - b.share)])); });
+  L2.push('');
+  L2.push(row([L('Final transfers'), '', L('Amount')]));
+  tr.forEach(x => L2.push(row([nameOf(x.from, t) + ' -> ' + nameOf(x.to, t), '', Math.round(x.amount)])));
+  return '\ufeff' + L2.join('\r\n') + '\r\n';
+}
+function exportCsv() {
+  const t = trip();
+  const blob = new Blob([buildCsv(t)], {type: 'text/csv;charset=utf-8'});
+  const name = (t.name || 'trip').replace(/[^\w\u00C0-\u1EF9 -]+/g, '').trim().replace(/\s+/g, '-').slice(0, 40) || 'trip';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('CSV saved');
+}
+document.addEventListener('click', e => { if (e.target.closest('#exportCsvBtn')) exportCsv(); });
+
 /* Road SOS with 1-tap GPS + Crew Push + Lead/Sweep quick call */
 const SOS_REASONS = ['Flat tire', 'Engine / chain trouble', 'Out of fuel', 'Crash / need help', 'Separated from crew'];
 let sosState = {lat: null, lng: null, acc: null, status: 'idle', reason: SOS_REASONS[0], note: ''};
@@ -5499,6 +5754,7 @@ function renderSosSheet() {
   const lead = t.members.find(m => m.role === 'Lead dẫn đoàn' && m.phone);
   const sweep = t.members.find(m => m.role === 'Chốt đoàn' && m.phone);
   const calls = [lead, sweep].filter(Boolean);
+  const sms = smsTargets(t);
   const gpsText = sosState.status === 'ok'
     ? `📍 ${sosState.lat.toFixed(5)}, ${sosState.lng.toFixed(5)} · ${L('GPS ready (±{0}m)', sosState.acc)}`
     : sosState.status === 'loading' ? `🛰️ ${L('Locating GPS...')}`
@@ -5520,8 +5776,33 @@ function renderSosSheet() {
     <div class="stack">
       <button type="button" class="btn block sos-btn" id="sosSendBtn">🆘 ${esc(L('Send SOS alert to crew'))}</button>
       <button type="button" class="btn ghost block" id="sosShareChatBtn">${esc(L('Send GPS to group chat'))}</button>
+    </div>
+    <div class="sos-sms">
+      ${navigator.onLine ? '' : `<div class="sos-offline">📵 ${esc(L('No signal: use SMS to reach the crew'))}</div>`}
+      ${sms.lead.length ? `<button type="button" class="btn block" id="sosSmsLeadBtn">📱 ${esc(L('SMS to {0}', sms.lead.map(m => m.name).join(' + ')))}</button>` : ''}
+      ${sms.all.length > sms.lead.length ? `<button type="button" class="btn ghost block" id="sosSmsAllBtn">📱 ${esc(L('SMS to the whole crew ({0})', sms.all.length))}</button>` : ''}
+      ${sms.all.length ? '' : `<div class="hint">${esc(L('Add phone numbers in the crew profiles to send SOS by SMS.'))}</div>`}
     </div>`;
 }
+/* SMS still gets through on weak 4G where data does not. Short plain text with raw coordinates. */
+function smsTargets(t) {
+  let me = ''; try { me = localStorage.getItem(ME_KEY) || ''; } catch {}
+  const withPhone = t.members.filter(m => String(m.phone || '').replace(/[^\d+]/g, '').length >= 6 && m.name !== me);
+  const lead = withPhone.filter(m => m.role === 'Lead dẫn đoàn' || m.role === 'Chốt đoàn');
+  return {lead, all: withPhone};
+}
+function sosSmsText() {
+  const {reason, note, me} = buildSosText();
+  const gps = sosState.status === 'ok' ? `GPS ${sosState.lat.toFixed(5)},${sosState.lng.toFixed(5)} https://maps.google.com/?q=${sosState.lat.toFixed(5)},${sosState.lng.toFixed(5)}` : '';
+  return ['SOS', L(reason), me, note, gps].filter(Boolean).join(' - ');
+}
+function sendSosSms(members) {
+  const nums = [...new Set(members.map(m => String(m.phone).replace(/[^\d+]/g, '')))].join(',');
+  if (!nums) return;
+  location.href = 'sms:' + nums + '?&body=' + encodeURIComponent(sosSmsText());
+}
+window.addEventListener('online', () => { if ($('sosSheet').open) renderSosSheet(); });
+window.addEventListener('offline', () => { if ($('sosSheet').open) renderSosSheet(); });
 function buildSosText() {
   const t = trip();
   const reason = document.querySelector('#sosBody input[name="sosReason"]:checked')?.value || sosState.reason;
@@ -5555,7 +5836,7 @@ function sendSosAlert() {
   markSeen(t.code, stopObj.id);
   $('sosSheet').close();
   render(true); go('route');
-  toast('SOS alert sent to the crew!');
+  toast(navigator.onLine ? 'SOS alert sent to the crew!' : 'No signal: SOS is saved and will send when you are back online. Use SMS to reach the crew now.');
   if (fb && t.code) {
     fb.setDoc(fb.doc(fb.db, 'trips', t.code, 'stops', stopObj.id), cleanStopDoc(stopObj));
     sendPush(t.code, 'sos-' + stopObj.id, () => ({
@@ -5635,6 +5916,8 @@ document.addEventListener('click', e => {
   if (e.target.closest('#sosRetryGps')) { fetchSosGps(); return; }
   if (e.target.closest('#sosSendBtn')) { sendSosAlert(); return; }
   if (e.target.closest('#sosShareChatBtn')) { shareText(buildSosText().txt); return; }
+  if (e.target.closest('#sosSmsLeadBtn')) { sendSosSms(smsTargets(trip()).lead); return; }
+  if (e.target.closest('#sosSmsAllBtn')) { sendSosSms(smsTargets(trip()).all); return; }
   if (e.target.closest('#sharePassportBtn')) {
     const st = passportStats();
     shareText(L('🏍️ RIDER PASSPORT\nTrips: {0} | Distance: {1} km | Total spend: {2}', st.trips, numLoc(st.km), fmt(st.spend)));
@@ -5710,7 +5993,7 @@ document.addEventListener('submit', e => {
 });
 
 /* ---------- v7.13: App Settings tab, Dark mode, Fuel threshold, Full Backup & Force Update ---------- */
-const APP_VERSION = 'v7.13.2';
+const APP_VERSION = 'v7.14.0';
 const THEME_KEY = 'ride-ledger-theme';
 const SEASON_PREF_KEY = 'ride-ledger-season';
 const FUEL_KM_KEY = 'ride-ledger-fuel-km';

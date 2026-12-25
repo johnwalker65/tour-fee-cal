@@ -2,9 +2,9 @@
 
 App PWA 1 file (`index.html`, vanilla JS, không build) lên kế hoạch + chia tiền tour biker. Sổ chung realtime qua Firebase Firestore (project `chot-cung-biker-65`, đăng nhập ẩn danh).
 
-## Hiện trạng (cập nhật 22/12/2026; repo ở v7.13.3, site đã kiểm tra chạy v7.13.2)
+## Hiện trạng (cập nhật 25/12/2026; repo ở v7.14.0)
 - Bản chạy thật: https://rideledger.pages.dev/ (Cloudflare Pages). Link cũ GitHub Pages đã bỏ, đừng thêm lại redirect/service worker cũ.
-- Version: **v7.13.3**. Mỗi lần đổi code phải tăng `VERSION` trong `sw.js` để máy cũ nhận bản mới.
+- Version: **v7.14.0**. Mỗi lần đổi code phải tăng `VERSION` trong `sw.js` để máy cũ nhận bản mới.
 - Đã xong: gợi ý cài app ra màn hình chính (sheet Add to Home Screen / Later, nhớ "để sau" 1 tuần, hướng dẫn riêng cho iPhone và cho link mở trong Zalo/Messenger; code ở cuối `index.html`, mục "Install (PWA & Mobile Home Screen Prompt)", key localStorage `ride-ledger-install-snooze` / `ride-ledger-installed`). Web không tự thêm icon được nếu người dùng không bấm, nên đây là mức tự động tối đa. Mới đọc code, chưa test trên nhiều máy thật.
 - `firestore.rules` đã sửa cho khớp client v7.8 (thêm field `by` ở `members` và `expenses`) và đã được deploy. Test rules (xem dưới) 57/57 pass ngày 22/12/2026.
 
@@ -45,6 +45,14 @@ Báo cho cả đoàn khi có: điểm phát sinh, giờ xuất phát (tick "Thô
 - **Giới hạn chia tiền** tăng từ 60 lên 150 người trong rules.
 
 - **Ảnh đại diện** (v7.13.6): `avatar` trên thành viên, JPEG vuông 96px, tối đa 12000 ký tự (rules). Phải deploy rules trước khi push client.
+
+## Tính năng v7.14.0
+- **Chế độ lái** (nút 🏍️ ở tab Lộ trình): màn hình toàn khung, chữ to, điểm dừng kế tiếp, nút Chỉ đường (Maps) và "Đã tới, đánh dấu xong" (có Hoàn tác), km còn lại hôm nay, cảnh báo tầm xăng, nút SOS. Giữ sáng màn hình bằng Screen Wake Lock (máy không hỗ trợ thì báo trên màn hình). Code: mục "Drive mode" trong `index.html`.
+- **SOS dự phòng**: khi mất mạng hoặc 4G yếu, SOS có nút gửi SMS (có sẵn tọa độ GPS thô + link Maps) cho Lead/Chốt đoàn hoặc cả đoàn có số điện thoại; có banner "Không có mạng". Bản SOS vẫn lưu và gửi lại khi có sóng.
+- **Chia tiền không đều**: trong form khoản chi, mục "Chia không đều" cho mỗi người một phần ½, 1, 1½, 2 hoặc 3 (field `weights` trên khoản chi, mảng cùng độ dài với `split`). Không đều thì mới lưu `weights`. **Phải deploy `firestore.rules` trước** (rules cho `weights` chỉ nhận các giá trị 0.5/1/1.5/2/3, test ở `tests/rules.test.mjs`).
+- **Hoàn tác**: xoá khoản chi, xoá điểm dừng và đánh dấu xong trong chế độ lái đều có nút Hoàn tác (7 giây); không còn hộp xác nhận khi xoá khoản chi/điểm dừng.
+- **Xuất CSV** (tab Chốt sổ): chi tiết khoản chi, số dư từng người, danh sách chuyển khoản; UTF-8 có BOM để Excel đọc đúng tiếng Việt.
+- Sửa nhỏ: toast chúc mừng mùa lễ không còn che nút Tạo hành trình ở màn chào và chỉ hiện ở các màn khác; đệm cuối trang để nút nổi không đè chữ; chữ nút đang chọn ở Cài đặt đủ tương phản.
 
 ## Quy ước
 - Giao diện EN/VI: chuỗi gốc tiếng Anh, bản dịch ở object `VI` trong `index.html`. Thêm chuỗi mới thì thêm cả bản VI.

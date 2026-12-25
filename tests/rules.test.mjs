@@ -46,6 +46,15 @@ await t('expense + by 129 chars rejected', assertFails(setDoc(P(bob,'expenses','
 await t('expense + by number rejected', assertFails(setDoc(P(bob,'expenses','e4'), e({by:5}))));
 await t('expense + unknown field rejected', assertFails(setDoc(P(bob,'expenses','e5'), e({evil:1}))));
 await t('expense amount 0 rejected', assertFails(setDoc(P(bob,'expenses','e6'), e({amount:0}))));
+await t('uneven split: weights aligned with split allowed', assertSucceeds(setDoc(P(bob,'expenses','w1'), e({by:'bob', weights:[1, 0.5]}))));
+await t('uneven split: whole-number shares (int 2, 3) allowed', assertSucceeds(setDoc(P(bob,'expenses','w2'), e({by:'bob', weights:[2, 3]}))));
+await t('uneven split: 1.5 share allowed', assertSucceeds(setDoc(P(bob,'expenses','w3'), e({by:'bob', weights:[1.5, 1]}))));
+await t('uneven split: length mismatch rejected', assertFails(setDoc(P(bob,'expenses','w4'), e({weights:[1]}))));
+await t('uneven split: share outside allowed set rejected', assertFails(setDoc(P(bob,'expenses','w5'), e({weights:[1, 7]}))));
+await t('uneven split: zero or negative share rejected', assertFails(setDoc(P(bob,'expenses','w6'), e({weights:[0, 1]}))));
+await t('uneven split: non-list weights rejected', assertFails(setDoc(P(bob,'expenses','w7'), e({weights:'1,1'}))));
+await t('uneven split: string shares rejected', assertFails(setDoc(P(bob,'expenses','w8'), e({weights:['1','1']}))));
+await t('undo delete: creator can re-create the expense with same id', (async () => { await assertSucceeds(deleteDoc(P(bob,'expenses','w1'))); await assertSucceeds(setDoc(P(bob,'expenses','w1'), e({by:'bob', weights:[1, 0.5]}))); })());
 await t('expense empty split rejected', assertFails(setDoc(P(bob,'expenses','e7'), e({split:[]}))));
 await t('expense + small photo allowed', assertSucceeds(setDoc(P(bob,'expenses','e8'), e({photo:'data:image/jpeg;base64,' + 'A'.repeat(5000)}))));
 await t('expense + oversize photo rejected', assertFails(setDoc(P(bob,'expenses','e9'), e({photo:'A'.repeat(100001)}))));

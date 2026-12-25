@@ -118,7 +118,7 @@ service cloud.firestore {
     // Strict schema validator for /trips/{tripId}/expenses/{expenseId} (create and update).
     function isValidExpense(data) {
       return data.keys().hasAll(['desc', 'amount', 'payer', 'cat', 'split', 'date', 'ts'])
-        && data.keys().hasOnly(['desc', 'amount', 'payer', 'cat', 'split', 'date', 'ts', 'by', 'photo'])
+        && data.keys().hasOnly(['desc', 'amount', 'payer', 'cat', 'split', 'date', 'ts', 'by', 'photo', 'weights'])
         && data.desc is string
         && data.desc.size() >= 1
         && data.desc.size() <= 200
@@ -138,6 +138,10 @@ service cloud.firestore {
         && data.split.size() <= 150
         && data.split.join('').size() >= data.split.size()
         && data.split.join('').size() <= 6000
+        // Uneven split: one share per person in `split`, each one of 0.5 / 1 / 1.5 / 2 / 3.
+        && (!('weights' in data) || (data.weights is list
+          && data.weights.size() == data.split.size()
+          && data.weights.hasOnly([0.5, 1, 1.5, 2, 3])))
         && data.date is string
         && data.date.size() <= 16
         && isValidTimestampNum(data.ts);
