@@ -2,9 +2,9 @@
 
 App PWA 1 file (`index.html`, vanilla JS, không build) lên kế hoạch + chia tiền tour biker. Sổ chung realtime qua Firebase Firestore (project `chot-cung-biker-65`, đăng nhập ẩn danh).
 
-## Hiện trạng (cập nhật 25/12/2026; repo ở v7.14.0)
+## Hiện trạng (cập nhật 25/12/2026; repo ở v7.15.0)
 - Bản chạy thật: https://rideledger.pages.dev/ (Cloudflare Pages). Link cũ GitHub Pages đã bỏ, đừng thêm lại redirect/service worker cũ.
-- Version: **v7.14.0**. Mỗi lần đổi code phải tăng `VERSION` trong `sw.js` để máy cũ nhận bản mới.
+- Version: **v7.15.0**. Mỗi lần đổi code phải tăng `VERSION` trong `sw.js` để máy cũ nhận bản mới.
 - Đã xong: gợi ý cài app ra màn hình chính (sheet Add to Home Screen / Later, nhớ "để sau" 1 tuần, hướng dẫn riêng cho iPhone và cho link mở trong Zalo/Messenger; code ở cuối `index.html`, mục "Install (PWA & Mobile Home Screen Prompt)", key localStorage `ride-ledger-install-snooze` / `ride-ledger-installed`). Web không tự thêm icon được nếu người dùng không bấm, nên đây là mức tự động tối đa. Mới đọc code, chưa test trên nhiều máy thật.
 - `firestore.rules` đã sửa cho khớp client v7.8 (thêm field `by` ở `members` và `expenses`) và đã được deploy. Test rules (xem dưới) 57/57 pass ngày 22/12/2026.
 
@@ -53,6 +53,10 @@ Báo cho cả đoàn khi có: điểm phát sinh, giờ xuất phát (tick "Thô
 - **Hoàn tác**: xoá khoản chi, xoá điểm dừng và đánh dấu xong trong chế độ lái đều có nút Hoàn tác (7 giây); không còn hộp xác nhận khi xoá khoản chi/điểm dừng.
 - **Xuất CSV** (tab Chốt sổ): chi tiết khoản chi, số dư từng người, danh sách chuyển khoản; UTF-8 có BOM để Excel đọc đúng tiếng Việt.
 - Sửa nhỏ: toast chúc mừng mùa lễ không còn che nút Tạo hành trình ở màn chào và chỉ hiện ở các màn khác; đệm cuối trang để nút nổi không đè chữ; chữ nút đang chọn ở Cài đặt đủ tương phản.
+
+## Giao diện v7.15.0 (Cài đặt → Giao diện & ngôn ngữ)
+- **Màu giao diện**: 5 bảng màu (Hoàng hôn mặc định, Biển, Rừng, Lửa, Than chì), lưu ở `localStorage['ride-ledger-palette']`, áp bằng `html[data-palette]`. Thêm bảng màu mới: thêm vào `PALETTES` (JS) và một khối CSS `html[data-palette="..."]` (xem khối "v7.14 colour palettes", sinh theo mẫu của các bảng đã có). Trang trí mùa lễ vẫn đè lên bảng màu trong mùa.
+- **Chế độ hiển thị**: Sáng / Tối / Theo máy (`getThemeMode()` là lựa chọn, `getThemePref()` là giá trị đang hiển thị).
 
 ## Quy ước
 - Giao diện EN/VI: chuỗi gốc tiếng Anh, bản dịch ở object `VI` trong `index.html`. Thêm chuỗi mới thì thêm cả bản VI.

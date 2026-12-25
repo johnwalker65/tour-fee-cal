@@ -815,6 +815,72 @@
   .install-step{display:flex;align-items:center;gap:10px;padding:6px 0;font-weight:500}
   .install-step svg{width:22px;height:22px;color:var(--forest);flex:0 0 auto}
 
+  /* ===== v7.14 colour palettes: html[data-palette="ocean|forest|ember|graphite"]; dusk is the default ===== */
+  html[data-palette="ocean"]{--brand:#0C7FA8;--brand2:#22B8D0;--accent:#0A6B8E;--cockpit:#062B4F;--cockpit2:#0E5A8A;--sgrad:linear-gradient(135deg,#062B4F,#0E5A8A 60%,#1FA3B8)}
+  html[data-palette="ocean"]{--bg:#EEF4F7;--soft:#F4F8FA;--soft2:#E1ECF1;--line:#CFDDE5;--line2:#E1EBF0}
+  html[data-palette="ocean"] body{background-image:radial-gradient(640px 320px at 100% 0,rgba(34,184,208,.14),transparent 62%),radial-gradient(560px 300px at 0 18%,rgba(14,90,138,.10),transparent 64%)}
+  html[data-palette="ocean"] header{background:radial-gradient(420px 200px at 85% 120%,rgba(34,184,208,.5),transparent 62%),linear-gradient(165deg,#062B4F 0%,#0E5A8A 62%,#1FA3B8 100%);box-shadow:0 12px 28px rgba(6,43,79,.32)}
+  html[data-palette="ocean"] .hero{background:linear-gradient(150deg,#062B4F 0%,#0E5A8A 70%,#1FA3B8 100%);box-shadow:0 14px 30px rgba(6,43,79,.3)}
+  html[data-palette="ocean"] .hero::before{background:radial-gradient(260px 160px at 100% 100%,rgba(34,184,208,.45),transparent 65%)}
+  html[data-palette="ocean"] .passport-card{background:linear-gradient(150deg,#062B4F 0%,#0E5A8A 72%,#1FA3B8 100%)}
+  html[data-palette="ocean"] .ring::before{background:#0C4672}
+  html[data-palette="ocean"] nav.tabs{background:rgba(4,33,61,.96);box-shadow:0 14px 34px rgba(4,33,61,.45)}
+  html[data-palette="ocean"] nav.tabs button[aria-current="page"],html[data-palette="ocean"] .gauge-cell.primary,html[data-palette="ocean"] .fab{background:linear-gradient(135deg,#22B8D0,#0C7FA8);box-shadow:0 6px 14px rgba(12,127,168,.4)}
+  html[data-palette="ocean"] .map-btn{background:#E3F1F7;color:#0E4F78}
+  html[data-palette="ocean"] .join-card,html[data-palette="ocean"] .install-steps{background:linear-gradient(150deg,#E3F1F7,var(--card));border-color:#E3F1F7}
+  html[data-palette="ocean"] .join-card div{color:#0E4F78}
+  html[data-palette="ocean"] .seg{background:rgba(6,43,79,.08)}
+  html[data-palette="ocean"] .input:focus{box-shadow:0 0 0 4px rgba(12,127,168,.18)}
+  html[data-palette="forest"]{--brand:#1F7A4D;--brand2:#46B374;--accent:#1B6B43;--cockpit:#0F2E22;--cockpit2:#1F6B4F;--sgrad:linear-gradient(135deg,#0F2E22,#1F6B4F 60%,#4E9B6B)}
+  html[data-palette="forest"]{--bg:#EFF4F0;--soft:#F5F9F6;--soft2:#E2ECE5;--line:#D0DFD5;--line2:#E2EBE5}
+  html[data-palette="forest"] body{background-image:radial-gradient(640px 320px at 100% 0,rgba(70,179,116,.14),transparent 62%),radial-gradient(560px 300px at 0 18%,rgba(31,107,79,.10),transparent 64%)}
+  html[data-palette="forest"] header{background:radial-gradient(420px 200px at 85% 120%,rgba(70,179,116,.5),transparent 62%),linear-gradient(165deg,#0F2E22 0%,#1F6B4F 62%,#4E9B6B 100%);box-shadow:0 12px 28px rgba(15,46,34,.32)}
+  html[data-palette="forest"] .hero{background:linear-gradient(150deg,#0F2E22 0%,#1F6B4F 70%,#4E9B6B 100%);box-shadow:0 14px 30px rgba(15,46,34,.3)}
+  html[data-palette="forest"] .hero::before{background:radial-gradient(260px 160px at 100% 100%,rgba(70,179,116,.45),transparent 65%)}
+  html[data-palette="forest"] .passport-card{background:linear-gradient(150deg,#0F2E22 0%,#1F6B4F 72%,#4E9B6B 100%)}
+  html[data-palette="forest"] .ring::before{background:#17503B}
+  html[data-palette="forest"] nav.tabs{background:rgba(10,35,24,.96);box-shadow:0 14px 34px rgba(10,35,24,.45)}
+  html[data-palette="forest"] nav.tabs button[aria-current="page"],html[data-palette="forest"] .gauge-cell.primary,html[data-palette="forest"] .fab{background:linear-gradient(135deg,#46B374,#1F7A4D);box-shadow:0 6px 14px rgba(31,122,77,.4)}
+  html[data-palette="forest"] .map-btn{background:#E4F2E9;color:#1B5A3C}
+  html[data-palette="forest"] .join-card,html[data-palette="forest"] .install-steps{background:linear-gradient(150deg,#E4F2E9,var(--card));border-color:#E4F2E9}
+  html[data-palette="forest"] .join-card div{color:#1B5A3C}
+  html[data-palette="forest"] .seg{background:rgba(15,46,34,.08)}
+  html[data-palette="forest"] .input:focus{box-shadow:0 0 0 4px rgba(31,122,77,.18)}
+  html[data-palette="ember"]{--brand:#C92F1E;--brand2:#F2762E;--accent:#B42318;--cockpit:#3A0D14;--cockpit2:#9B1C2E;--sgrad:linear-gradient(135deg,#3A0D14,#9B1C2E 60%,#E2552B)}
+  html[data-palette="ember"]{--bg:#F8F1EF;--soft:#FBF6F4;--soft2:#F1E4E0;--line:#E6D3CD;--line2:#F0E5E1}
+  html[data-palette="ember"] body{background-image:radial-gradient(640px 320px at 100% 0,rgba(242,118,46,.14),transparent 62%),radial-gradient(560px 300px at 0 18%,rgba(155,28,46,.10),transparent 64%)}
+  html[data-palette="ember"] header{background:radial-gradient(420px 200px at 85% 120%,rgba(242,118,46,.5),transparent 62%),linear-gradient(165deg,#3A0D14 0%,#9B1C2E 62%,#E2552B 100%);box-shadow:0 12px 28px rgba(58,13,20,.32)}
+  html[data-palette="ember"] .hero{background:linear-gradient(150deg,#3A0D14 0%,#9B1C2E 70%,#E2552B 100%);box-shadow:0 14px 30px rgba(58,13,20,.3)}
+  html[data-palette="ember"] .hero::before{background:radial-gradient(260px 160px at 100% 100%,rgba(242,118,46,.45),transparent 65%)}
+  html[data-palette="ember"] .passport-card{background:linear-gradient(150deg,#3A0D14 0%,#9B1C2E 72%,#E2552B 100%)}
+  html[data-palette="ember"] .ring::before{background:#7A1625}
+  html[data-palette="ember"] nav.tabs{background:rgba(46,10,16,.96);box-shadow:0 14px 34px rgba(46,10,16,.45)}
+  html[data-palette="ember"] nav.tabs button[aria-current="page"],html[data-palette="ember"] .gauge-cell.primary,html[data-palette="ember"] .fab{background:linear-gradient(135deg,#F2762E,#C92F1E);box-shadow:0 6px 14px rgba(201,47,30,.4)}
+  html[data-palette="ember"] .map-btn{background:#FBE8E4;color:#8F1D2B}
+  html[data-palette="ember"] .join-card,html[data-palette="ember"] .install-steps{background:linear-gradient(150deg,#FBE8E4,var(--card));border-color:#FBE8E4}
+  html[data-palette="ember"] .join-card div{color:#8F1D2B}
+  html[data-palette="ember"] .seg{background:rgba(58,13,20,.08)}
+  html[data-palette="ember"] .input:focus{box-shadow:0 0 0 4px rgba(201,47,30,.18)}
+  html[data-palette="graphite"]{--brand:#4B5563;--brand2:#7B8494;--accent:#374151;--cockpit:#14161B;--cockpit2:#2E333D;--sgrad:linear-gradient(135deg,#14161B,#2E333D 60%,#5C6575)}
+  html[data-palette="graphite"]{--bg:#F1F2F4;--soft:#F6F7F8;--soft2:#E6E8EB;--line:#D6D9DE;--line2:#E6E8EB}
+  html[data-palette="graphite"] body{background-image:radial-gradient(640px 320px at 100% 0,rgba(123,132,148,.14),transparent 62%),radial-gradient(560px 300px at 0 18%,rgba(46,51,61,.10),transparent 64%)}
+  html[data-palette="graphite"] header{background:radial-gradient(420px 200px at 85% 120%,rgba(123,132,148,.5),transparent 62%),linear-gradient(165deg,#14161B 0%,#2E333D 62%,#5C6575 100%);box-shadow:0 12px 28px rgba(20,22,27,.32)}
+  html[data-palette="graphite"] .hero{background:linear-gradient(150deg,#14161B 0%,#2E333D 70%,#5C6575 100%);box-shadow:0 14px 30px rgba(20,22,27,.3)}
+  html[data-palette="graphite"] .hero::before{background:radial-gradient(260px 160px at 100% 100%,rgba(123,132,148,.45),transparent 65%)}
+  html[data-palette="graphite"] .passport-card{background:linear-gradient(150deg,#14161B 0%,#2E333D 72%,#5C6575 100%)}
+  html[data-palette="graphite"] .ring::before{background:#252A33}
+  html[data-palette="graphite"] nav.tabs{background:rgba(15,17,21,.96);box-shadow:0 14px 34px rgba(15,17,21,.45)}
+  html[data-palette="graphite"] nav.tabs button[aria-current="page"],html[data-palette="graphite"] .gauge-cell.primary,html[data-palette="graphite"] .fab{background:linear-gradient(135deg,#7B8494,#4B5563);box-shadow:0 6px 14px rgba(75,85,99,.4)}
+  html[data-palette="graphite"] .map-btn{background:#E8EAEE;color:#2E333D}
+  html[data-palette="graphite"] .join-card,html[data-palette="graphite"] .install-steps{background:linear-gradient(150deg,#E8EAEE,var(--card));border-color:#E8EAEE}
+  html[data-palette="graphite"] .join-card div{color:#2E333D}
+  html[data-palette="graphite"] .seg{background:rgba(20,22,27,.08)}
+  html[data-palette="graphite"] .input:focus{box-shadow:0 0 0 4px rgba(75,85,99,.18)}
+  .pal-grid{display:flex;gap:2px;justify-content:space-between;margin-top:8px}
+  .pal-opt{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:none;padding:2px;min-width:54px;color:var(--muted);font-size:11.5px;font-weight:700}
+  .pal-sw{width:44px;height:44px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1.5px var(--line);display:block}
+  .pal-opt[aria-pressed="true"]{color:var(--ink)}
+  .pal-opt[aria-pressed="true"] .pal-sw{box-shadow:0 0 0 3px var(--brand)}
   /* ===== v7.10 seasonal decoration: html[data-season="xmas|ny|tet"] ===== */
   .season-garland{display:none}
   html[data-season] .season-garland{display:block;position:absolute;left:0;right:0;top:0;height:16px;pointer-events:none;overflow:hidden}
@@ -923,7 +989,7 @@
   .set-seg{display:inline-flex;gap:3px;background:var(--soft2);padding:3px;border-radius:11px;flex:0 0 auto}
   .set-seg button{border:none;background:none;padding:6px 10px;border-radius:8px;font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap}
   .set-seg button[aria-pressed="true"]{background:var(--card);color:var(--accent,var(--brand));box-shadow:var(--shadow-sm)}
-  html[data-theme="dark"] .set-seg button[aria-pressed="true"]{color:var(--brand)}
+  html[data-theme="dark"] .set-seg button[aria-pressed="true"]{color:var(--accent)}
   body.welcome .toast{bottom:calc(16px + var(--safe-b))}
   .toast.has-undo{pointer-events:auto;display:flex;align-items:center;gap:10px;padding-right:8px}
   .toast-undo{background:rgba(255,255,255,.14);border:none;color:#FFC56B;font-weight:800;font-size:14px;padding:6px 14px;border-radius:999px;min-height:36px}
@@ -2115,6 +2181,14 @@ const VI = {
  "Appearance & language": "Giao diện & ngôn ngữ",
  "Language": "Ngôn ngữ",
  "Theme": "Chế độ hiển thị",
+"System": "Theo máy",
+"Color theme": "Màu giao diện",
+"Changes the header, buttons and tab bar.": "Đổi màu thanh đầu trang, nút và thanh tab.",
+"Dusk": "Hoàng hôn",
+"Ocean": "Biển",
+"Forest": "Rừng",
+"Ember": "Lửa",
+"Graphite": "Than chì",
  "Light": "Sáng",
  "Dark": "Tối",
  "Seasonal effects": "Hiệu ứng mùa lễ",
@@ -5269,7 +5343,7 @@ function clearSeason() {
   document.querySelectorAll('.season-garland').forEach(x => x.remove());
   $('seasonFx')?.remove();
   const tc = document.querySelector('meta[name="theme-color"]');
-  if (tc) tc.content = getThemePref() === 'dark' ? '#121020' : '#2B2A5A';
+  if (tc) tc.content = baseMeta();
 }
 function applySeason(silent = false) {
   clearSeason();
@@ -5468,7 +5542,7 @@ async function makeCard(kind) {
   const rr = (x, y, w, h, r) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); };
   const fit = (str, maxW) => { str = String(str); if (ctx.measureText(str).width <= maxW) return str; while (str.length > 1 && ctx.measureText(str + '…').width > maxW) str = str.slice(0, -1); return str + '…'; };
   ctx.fillStyle = '#F5F1F6'; ctx.fillRect(0, 0, W, H);
-  const g = SEASON ? SEASON_GRAD[SEASON.id] : ['#2B2A5A', '#7A3668', '#C9577A'];
+  const g = SEASON ? SEASON_GRAD[SEASON.id] : PALETTES[getPalette()].g;
   const hg = ctx.createLinearGradient(0, 0, W, HEAD); hg.addColorStop(0, g[0]); hg.addColorStop(0.6, g[1]); hg.addColorStop(1, g[2]);
   ctx.fillStyle = hg; ctx.fillRect(0, 0, W, HEAD);
   const glow = ctx.createRadialGradient(W - 80, HEAD, 10, W - 80, HEAD, 420); glow.addColorStop(0, 'rgba(255,197,107,.55)'); glow.addColorStop(1, 'rgba(255,197,107,0)');
@@ -5993,13 +6067,29 @@ document.addEventListener('submit', e => {
 });
 
 /* ---------- v7.13: App Settings tab, Dark mode, Fuel threshold, Full Backup & Force Update ---------- */
-const APP_VERSION = 'v7.14.0';
+const APP_VERSION = 'v7.15.0';
 const THEME_KEY = 'ride-ledger-theme';
+const PALETTE_KEY = 'ride-ledger-palette';
+const PALETTES = {
+  dusk:     {name: 'Dusk',     g: ['#2B2A5A', '#7A3668', '#C9577A'], meta: '#2B2A5A'},
+  ocean:    {name: 'Ocean',    g: ['#062B4F', '#0E5A8A', '#1FA3B8'], meta: '#062B4F'},
+  forest:   {name: 'Forest',   g: ['#0F2E22', '#1F6B4F', '#4E9B6B'], meta: '#0F2E22'},
+  ember:    {name: 'Ember',    g: ['#3A0D14', '#9B1C2E', '#E2552B'], meta: '#3A0D14'},
+  graphite: {name: 'Graphite', g: ['#14161B', '#2E333D', '#5C6575'], meta: '#14161B'}
+};
+function getPalette() { try { const v = localStorage.getItem(PALETTE_KEY); return PALETTES[v] ? v : 'dusk'; } catch { return 'dusk'; } }
+const baseMeta = () => getThemePref() === 'dark' ? '#121020' : PALETTES[getPalette()].meta;
 const SEASON_PREF_KEY = 'ride-ledger-season';
 const FUEL_KM_KEY = 'ride-ledger-fuel-km';
 const FUEL_OPTS = [120, 150, 180, 250, 0];
 
-function getThemePref() { try { return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; } catch { return 'light'; } }
+/* mode = what the user chose (light | dark | auto); pref = what is actually shown (light | dark) */
+function getThemeMode() { try { const v = localStorage.getItem(THEME_KEY); return v === 'dark' || v === 'auto' ? v : 'light'; } catch { return 'light'; } }
+function getThemePref() {
+  const m = getThemeMode();
+  if (m === 'auto') { try { return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch { return 'light'; } }
+  return m;
+}
 function getSeasonPref() { try { return localStorage.getItem(SEASON_PREF_KEY) === 'off' ? 'off' : 'auto'; } catch { return 'auto'; } }
 function getFuelWarnKm() {
   try {
@@ -6013,18 +6103,21 @@ function applyTheme() {
   const dark = getThemePref() === 'dark';
   if (dark) document.documentElement.dataset.theme = 'dark';
   else delete document.documentElement.dataset.theme;
+  const pal = getPalette();
+  if (pal === 'dusk') delete document.documentElement.dataset.palette; else document.documentElement.dataset.palette = pal;
   if (!document.documentElement.dataset.season) {
     const tc = document.querySelector('meta[name="theme-color"]');
-    if (tc) tc.content = dark ? '#121020' : '#2B2A5A';
+    if (tc) tc.content = baseMeta();
   }
 }
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (getThemeMode() === 'auto') { applyTheme(); render(true); } }); } catch {}
 
 function renderSettingsView(t) {
   const el = $('view-settings');
   if (!el) return;
   let meName = ''; try { meName = localStorage.getItem(ME_KEY) || ''; } catch {}
   const fuelKm = getFuelWarnKm();
-  const theme = getThemePref();
+  const theme = getThemeMode(), palCur = getPalette();
   const sPref = getSeasonPref();
   const realTrips = (state.trips || []).filter(x => !isBlankTrip(x)).length;
   const uidShort = myUid() ? myUid().slice(0, 8) : '–';
@@ -6078,7 +6171,12 @@ function renderSettingsView(t) {
         <div class="set-seg">
           <button type="button" data-set-theme="light" aria-pressed="${theme === 'light'}">☀️ ${esc(L('Light'))}</button>
           <button type="button" data-set-theme="dark" aria-pressed="${theme === 'dark'}">🌙 ${esc(L('Dark'))}</button>
+          <button type="button" data-set-theme="auto" aria-pressed="${theme === 'auto'}">📱 ${esc(L('System'))}</button>
         </div>
+      </div>
+      <div class="set-row" style="display:block">
+        <div class="set-lbl"><strong>${esc(L('Color theme'))}</strong><span>${esc(L('Changes the header, buttons and tab bar.'))}</span></div>
+        <div class="pal-grid" role="group" aria-label="${esc(L('Color theme'))}">${Object.entries(PALETTES).map(([id, pl]) => `<button type="button" class="pal-opt" data-set-palette="${id}" aria-pressed="${palCur === id}"><span class="pal-sw" style="background:linear-gradient(135deg,${pl.g[0]},${pl.g[1]} 55%,${pl.g[2]})"></span>${esc(L(pl.name))}</button>`).join('')}</div>
       </div>
       <div class="set-row">
         <div class="set-lbl"><strong>${esc(L('Seasonal effects'))}</strong><span>${esc(L('Christmas, New Year & Tết decorations.'))}</span></div>
@@ -6149,6 +6247,11 @@ document.addEventListener('click', async e => {
   const tBtn = e.target.closest('[data-set-theme]');
   if (tBtn) {
     try { localStorage.setItem(THEME_KEY, tBtn.dataset.setTheme); } catch {}
+    applyTheme(); renderSettingsView(trip()); return;
+  }
+  const pBtn = e.target.closest('[data-set-palette]');
+  if (pBtn) {
+    try { localStorage.setItem(PALETTE_KEY, pBtn.dataset.setPalette); } catch {}
     applyTheme(); renderSettingsView(trip()); return;
   }
   const sBtn = e.target.closest('[data-set-season]');
