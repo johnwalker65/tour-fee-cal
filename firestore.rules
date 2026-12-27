@@ -151,6 +151,19 @@ service cloud.firestore {
         && isValidTimestampNum(data.ts);
     }
 
+    // Append-only edit log for expenses: anyone in the trip can add an entry, nobody can change or remove one.
+    function isValidHistory(data) {
+      return data.keys().hasAll(['ts', 'act', 'title'])
+        && data.keys().hasOnly(['ts', 'act', 'title', 'amt', 'name', 'note', 'by'])
+        && isValidTimestampNum(data.ts)
+        && data.act in ['add', 'edit', 'del']
+        && data.title is string && data.title.size() <= 200
+        && (!('amt' in data) || ((data.amt is int || data.amt is float) && data.amt >= 0 && data.amt <= 10000000000))
+        && (!('name' in data) || (data.name is string && data.name.size() <= 60))
+        && (!('note' in data) || (data.note is string && data.note.size() <= 300))
+        && (!('by' in data) || (data.by is string && signedIn() && data.by == request.auth.uid));
+    }
+
     // Strict schema validator for /trips/{tripId}/stops/{stopId} (create and update).
     function isValidStop(data) {
       return data.keys().hasAll(['day', 'title', 'done', 'created'])
@@ -447,6 +460,15 @@ service cloud.firestore {
           && validDocId(settlementId)
           && isValidSettlement(request.resource.data);
         allow delete: if validTripId(tripId);
+      }
+
+      match /history/{histId} {
+        allow get, list: if validTripId(tripId);
+        allow create: if validTripId(tripId)
+          && validDocId(histId)
+          && signedIn()
+          && isValidHistory(request.resource.data);
+        allow update, delete: if false;
       }
 
       match /polls/{pollId} {

@@ -54,6 +54,16 @@ await t('uneven split: share outside allowed set rejected', assertFails(setDoc(P
 await t('uneven split: zero or negative share rejected', assertFails(setDoc(P(bob,'expenses','w6'), e({weights:[0, 1]}))));
 await t('uneven split: non-list weights rejected', assertFails(setDoc(P(bob,'expenses','w7'), e({weights:'1,1'}))));
 await t('uneven split: string shares rejected', assertFails(setDoc(P(bob,'expenses','w8'), e({weights:['1','1']}))));
+const hist = (extra={}) => ({ ts: Date.now(), act: 'edit', title: 'Fuel', amt: 100000, name: 'Bob', note: 'Amount: 1 → 2', by: 'bob', ...extra });
+await t('history: signed-in member can add an entry', assertSucceeds(setDoc(P(bob,'history','h1'), hist())));
+await t('history: entry without name/note/by allowed', assertSucceeds(setDoc(P(bob,'history','h2'), { ts: 1, act: 'del', title: 'x' })));
+await t('history: cannot impersonate another uid in by', assertFails(setDoc(P(bob,'history','h3'), hist({by:'owner'}))));
+await t('history: unknown act rejected', assertFails(setDoc(P(bob,'history','h4'), hist({act:'purge'}))));
+await t('history: unknown field rejected', assertFails(setDoc(P(bob,'history','h5'), hist({evil:1}))));
+await t('history: 301-char note rejected', assertFails(setDoc(P(bob,'history','h6'), hist({note:'x'.repeat(301)}))));
+await t('history: entries cannot be edited', assertFails(setDoc(P(bob,'history','h1'), hist({amt:5}))));
+await t('history: entries cannot be deleted (even by the owner)', assertFails(deleteDoc(P(owner,'history','h1'))));
+await t('history: anyone can read', assertSucceeds(getDoc(P(bob,'history','h1'))));
 await t('fuel log: liters + odo + fuelFor allowed', assertSucceeds(setDoc(P(bob,'expenses','f1'), e({cat:'Xăng dầu', liters:3.5, odo:12345, fuelFor:'m1'}))));
 await t('fuel log: whole-number liters allowed', assertSucceeds(setDoc(P(bob,'expenses','f2'), e({liters:4, odo:100}))));
 await t('fuel log: zero liters rejected', assertFails(setDoc(P(bob,'expenses','f3'), e({liters:0}))));

@@ -1310,6 +1310,16 @@
   </form>
 </dialog>
 
+<!-- Edit history sheet -->
+<dialog class="sheet" id="histSheet" aria-labelledby="histSheetTitle">
+  <div class="sheet-head">
+    <h2 id="histSheetTitle">Edit history</h2>
+    <button type="button" class="icon-btn" data-close aria-label="Close">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="sheet-body" id="histBody"></div>
+</dialog>
+
 <!-- Departure time sheet -->
 <dialog class="sheet" id="daySheet" aria-labelledby="daySheetTitle">
   <form id="dayForm" method="dialog">
@@ -1751,6 +1761,15 @@ const VI = {
 "Unplanned stop": "Điểm phát sinh",
 "Turn on crew alerts": "Bật thông báo đoàn",
 "Undo": "Hoàn tác",
+"Edit history": "Lịch sử chỉnh sửa",
+"Edit history ({0})": "Lịch sử chỉnh sửa ({0})",
+"Nobody has added, edited or deleted an expense yet.": "Chưa ai thêm, sửa hay xoá khoản chi nào.",
+"added": "đã thêm",
+"edited": "đã sửa",
+"deleted": "đã xoá",
+"restored (undo)": "đã khôi phục (hoàn tác)",
+"Someone": "Ai đó",
+"The log keeps the last changes and cannot be edited.": "Nhật ký giữ các thay đổi gần nhất và không thể sửa.",
 "Same as who paid": "Giống người trả",
 "Fuel details (optional)": "Chi tiết đổ xăng (tuỳ chọn)",
 "Liters filled": "Số lít đã đổ",
@@ -2673,6 +2692,47 @@ function cleanSettlementDoc(s) {
     ...(s.by ? {by: String(s.by).slice(0, 128)} : {})
   };
 }
+/* ---------- Edit history (append-only log of expense changes) ---------- */
+function cleanHistoryDoc(h) {
+  return {
+    ts: Number(h.ts) || Date.now(),
+    act: ['add', 'edit', 'del'].includes(h.act) ? h.act : 'edit',
+    title: String(h.title || '').slice(0, 200),
+    amt: Math.max(0, Math.min(10000000000, Number(h.amt) || 0)),
+    name: String(h.name || '').slice(0, 60),
+    note: String(h.note || '').slice(0, 300),
+    ...(h.by ? {by: String(h.by).slice(0, 128)} : {})
+  };
+}
+function expenseDiffNote(a, b, t) {
+  const parts = [];
+  if (a.amount !== b.amount) parts.push(`${L('Amount')}: ${fmt(a.amount)} → ${fmt(b.amount)}`);
+  if (a.desc !== b.desc) parts.push(`${L('What was it for')}: ${a.desc} → ${b.desc}`);
+  if (a.payer !== b.payer) parts.push(`${L('Paid from')}: ${nameOf(a.payer, t)} → ${nameOf(b.payer, t)}`);
+  if (a.cat !== b.cat) parts.push(`${L('Category')}: ${catLabel(a.cat)} → ${catLabel(b.cat)}`);
+  if (JSON.stringify([...(a.split || [])].sort()) !== JSON.stringify([...(b.split || [])].sort()) || JSON.stringify(a.weights || null) !== JSON.stringify(b.weights || null)) parts.push(`${L('Split between')}: ${(a.split || []).length} → ${(b.split || []).length}`);
+  if ((a.date || '') !== (b.date || '')) parts.push(`${L('Ride date')}: ${a.date || '-'} → ${b.date || '-'}`);
+  return parts.join('; ').slice(0, 300);
+}
+function logHistory(t, act, e, note) {
+  let me = ''; try { me = localStorage.getItem(ME_KEY) || ''; } catch {}
+  const h = {id: uid(), ts: Date.now(), act, title: e.desc, amt: e.amount, name: me, note: note || '', ...(myUid() ? {by: myUid()} : {})};
+  t.history = [h, ...(t.history || [])].slice(0, 300);
+  if (fb && t.code) fb.setDoc(fb.doc(fb.db, 'trips', t.code, 'history', h.id), cleanHistoryDoc(h)).catch(() => {});
+  if ($('histSheet')?.open) renderHistSheet();
+  if (currentTab === 'expenses' && expSub === 'log') renderExpensesView(t, compute(t));
+}
+function renderHistSheet() {
+  const t = trip(), list = [...(t.history || [])].sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 100);
+  const actTxt = a => L(a === 'add' ? 'added' : a === 'del' ? 'deleted' : 'edited');
+  $('histBody').innerHTML = list.length ? `<div class="list">${list.map(h => `<div class="item" style="cursor:default">
+    <span class="item-main"><span class="item-title">${esc(h.name || L('Someone'))} ${esc(h.note === 'undo' ? L('restored (undo)') : actTxt(h.act))}: ${esc(h.title)}</span>
+    <span class="item-sub">${esc(new Date(h.ts).toLocaleString(lang === 'vi' ? 'vi-VN' : undefined, {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}))}${h.note && h.note !== 'undo' ? ' · ' + esc(h.note) : ''}</span></span>
+    <span class="item-amt">${esc(fmt(h.amt || 0))}</span></div>`).join('')}</div><div class="hint" style="margin-top:10px">${esc(L('The log keeps the last changes and cannot be edited.'))}</div>`
+    : `<div class="empty"><strong>${esc(L('Edit history'))}</strong>${esc(L('Nobody has added, edited or deleted an expense yet.'))}</div>`;
+}
+document.addEventListener('click', e => { if (e.target.closest('#histOpenBtn')) { renderHistSheet(); $('histSheet').showModal(); } });
+
 function cleanPollDoc(p) {
   const opts = (Array.isArray(p.options) ? p.options : []).map(x => String(x || '').trim().slice(0, 80)).filter(Boolean).slice(0, 8);
   const votes = {};
@@ -2749,6 +2809,7 @@ function attachSync(code) {
   watchCol('access', 'access', (a, b) => (a.created || 0) - (b.created || 0), onAccessSnap);
   watchCol('settlements', 'settlements', null);
   watchCol('polls', 'polls', (a, b) => (b.created || 0) - (a.created || 0));
+  watchCol('history', 'history', (a, b) => (b.ts || 0) - (a.ts || 0), () => { if ($('histSheet')?.open) renderHistSheet(); });
 }
 
 /* ---------- Unplanned stops: crew alerts ---------- */
@@ -3647,7 +3708,7 @@ function renderExpensesView(t, calc) {
       return;
     }
     const hadFocus = document.activeElement && document.activeElement.id === 'expSearch';
-    el.innerHTML = segHtml + expFilterBar(t) + `<div id="expListWrap">${expListHtml(t, n)}</div>`;
+    el.innerHTML = segHtml + expFilterBar(t) + `<div id="expListWrap">${expListHtml(t, n)}</div>` + `<div style="text-align:center;margin:14px 0 4px"><button type="button" class="link-btn" id="histOpenBtn">🕘 ${esc((t.history || []).length ? L('Edit history ({0})', Math.min(100, t.history.length)) : L('Edit history'))}</button></div>`;
     refreshExpList();
     if (hadFocus) { const i = $('expSearch'); if (i) { i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch {} } }
   } else if (expSub === 'fund') {
@@ -4617,9 +4678,10 @@ $('expForm').addEventListener('submit', ev => {
   if (!split.length) { toast('Pick at least 1 person to split with'); return; }
   const desc = ($('expDesc').value.trim() || cat).slice(0, 200);
   const date = String($('expDate').value || '').slice(0, 16);
-  let expObj;
+  let expObj, histBefore = null;
   if (editingId) {
     expObj = t.expenses.find(x => x.id === editingId);
+    if (expObj) histBefore = JSON.parse(JSON.stringify(expObj));
     if (expObj) Object.assign(expObj, {desc, amount, payer, cat, split, date});
   } else {
     expObj = {id: uid(), ts: Date.now(), desc, amount, payer, cat, split, date, ...(myUid() ? {by: myUid()} : {})};
@@ -4638,6 +4700,10 @@ $('expForm').addEventListener('submit', ev => {
     if (fuel && $('expFuelFor').value) expObj.fuelFor = $('expFuelFor').value; else delete expObj.fuelFor;
   }
   localStorage.setItem(KEY + ':lastPayer', payer);
+  if (expObj) {
+    if (histBefore) { const note = expenseDiffNote(histBefore, expObj, t) || ((histBefore.liters !== expObj.liters || histBefore.odo !== expObj.odo || histBefore.fuelFor !== expObj.fuelFor || histBefore.photo !== expObj.photo) ? L('Fuel details (optional)') : ''); if (note) logHistory(t, 'edit', expObj, note); }
+    else logHistory(t, 'add', expObj, '');
+  }
   $('expSheet').close(); render(true); toast(editingId ? 'Changes saved' : 'Expense saved');
   if (fb && t.code && expObj) fb.setDoc(fb.doc(fb.db, 'trips', t.code, 'expenses', expObj.id), cleanExpenseDoc(expObj));
   if (!editingId && t.code && expObj) sendPush(t.code, 'exp-' + expObj.id, () => ({
@@ -4652,8 +4718,9 @@ $('expDelete').addEventListener('click', () => {
   t.expenses = t.expenses.filter(x => x.id !== delId);
   $('expSheet').close(); render(true);
   if (fb && t.code && delId) fb.deleteDoc(fb.doc(fb.db, 'trips', t.code, 'expenses', delId));
+  if (cur) logHistory(t, 'del', cur, '');
   if (cur) toastUndo('Expense deleted', () => {
-    t.expenses.push(cur); render(true);
+    t.expenses.push(cur); render(true); logHistory(t, 'add', cur, 'undo');
     if (fb && t.code) fb.setDoc(fb.doc(fb.db, 'trips', t.code, 'expenses', cur.id), cleanExpenseDoc(cur));
   }); else toast('Expense deleted');
 });
@@ -6332,7 +6399,7 @@ document.addEventListener('submit', e => {
 });
 
 /* ---------- v7.13: App Settings tab, Dark mode, Fuel threshold, Full Backup & Force Update ---------- */
-const APP_VERSION = 'v7.19.0';
+const APP_VERSION = 'v7.20.0';
 const THEME_KEY = 'ride-ledger-theme';
 const PALETTE_KEY = 'ride-ledger-palette';
 const PALETTES = {
