@@ -2,9 +2,9 @@
 
 App PWA 1 file (`index.html`, vanilla JS, không build) lên kế hoạch + chia tiền tour biker. Sổ chung realtime qua Firebase Firestore (project `chot-cung-biker-65`, đăng nhập ẩn danh).
 
-## Hiện trạng (cập nhật 25/12/2026; repo ở v7.17.0)
+## Hiện trạng (cập nhật 25/12/2026; repo ở v7.18.0)
 - Bản chạy thật: https://rideledger.pages.dev/ (Cloudflare Pages). Link cũ GitHub Pages đã bỏ, đừng thêm lại redirect/service worker cũ.
-- Version: **v7.17.0**. Mỗi lần đổi code phải tăng `VERSION` trong `sw.js` để máy cũ nhận bản mới.
+- Version: **v7.18.0**. Mỗi lần đổi code phải tăng `VERSION` trong `sw.js` để máy cũ nhận bản mới.
 - Đã xong: gợi ý cài app ra màn hình chính (sheet Add to Home Screen / Later, nhớ "để sau" 1 tuần, hướng dẫn riêng cho iPhone và cho link mở trong Zalo/Messenger; code ở cuối `index.html`, mục "Install (PWA & Mobile Home Screen Prompt)", key localStorage `ride-ledger-install-snooze` / `ride-ledger-installed`). Web không tự thêm icon được nếu người dùng không bấm, nên đây là mức tự động tối đa. Mới đọc code, chưa test trên nhiều máy thật.
 - `firestore.rules` đã sửa cho khớp client v7.8 (thêm field `by` ở `members` và `expenses`) và đã được deploy. Test rules (xem dưới) 57/57 pass ngày 22/12/2026.
 
@@ -58,16 +58,19 @@ Báo cho cả đoàn khi có: điểm phát sinh, giờ xuất phát (tick "Thô
 - **Màu giao diện**: 5 bảng màu (Hoàng hôn mặc định, Biển, Rừng, Lửa, Than chì), lưu ở `localStorage['ride-ledger-palette']`, áp bằng `html[data-palette]`. Thêm bảng màu mới: thêm vào `PALETTES` (JS) và một khối CSS `html[data-palette="..."]` (xem khối "v7.14 colour palettes", sinh theo mẫu của các bảng đã có). Trang trí mùa lễ vẫn đè lên bảng màu trong mùa.
 - **Chế độ hiển thị**: Sáng / Tối / Theo máy (`getThemeMode()` là lựa chọn, `getThemePref()` là giá trị đang hiển thị).
 
-## Tên vai trò (v7.17.0)
+## Tên vai trò (v7.18.0)
 Giá trị lưu trong dữ liệu (`role`) **không đổi**: `Lead dẫn đoàn`, `Chốt đoàn`, `Thủ quỹ`, `Kỹ thuật / Y tế`. Chỉ tên hiển thị đổi, khai báo trong `ROLES` (`vi` và `label`): Dẫn đoàn / Road Captain, Chốt đoàn / Sweep Rider, Thủ quỹ / Treasurer, Hỗ trợ kỹ thuật & y tế / Tech & Medic Support, Thành viên / Rider. Đừng đổi `id`, vì code, SOS, đồng bộ và dữ liệu cũ dựa vào đó. Dùng `roleLabelOf(id)` để hiển thị.
 
-## Tìm kiếm & lọc khoản chi (v7.17.0)
+## Tìm kiếm & lọc khoản chi (v7.18.0)
 Tab Chi tiêu → Đã chi: khi có từ 4 khoản trở lên sẽ hiện ô tìm kiếm (không phân biệt dấu; khớp mô tả, hạng mục, người trả, ngày, số tiền) cùng bộ lọc người trả và hạng mục, kèm dòng "Hiện x/y khoản · tổng". Chỉ lọc hiển thị, không đụng dữ liệu. Code: mục "Expense search & filter" trong `index.html`.
 
-## Nhắc giờ xuất phát (v7.17.0)
+## Nhắc giờ xuất phát (v7.18.0)
 - Giờ xuất phát từng ngày đã có sẵn (`t.days[].start`). Mới thêm: nhắc trước 15/30/60/120 phút (Cài đặt → Thông báo & ứng dụng; mặc định 30, lưu ở `localStorage['ride-ledger-remind-min']`). Chỉ chạy khi app đang mở hoặc vừa mở lại (kiểm tra mỗi 30 giây và khi quay lại app): hiện banner có nút Chế độ lái, kèm thông báo hệ thống nếu đã cấp quyền. Mỗi ngày chỉ nhắc một lần.
 - Nhắc khi **đóng app** thì dùng nút "Thêm giờ xuất phát vào lịch" (xuất file `.ics`, mỗi ngày một sự kiện có chuông báo trước X phút và đúng giờ; UID cố định nên nhập lại sẽ cập nhật thay vì trùng).
 - Chưa có nhắc từ máy chủ (Cloudflare Pages Functions không có cron). Muốn có thì cần một Worker riêng chạy theo lịch, đọc giờ từ Firestore và gọi `functions/api/_push.js`.
+
+## Mã QR mời vào đoàn (v7.18.0)
+Hộp "Mã hành trình" (bấm nút Mã trên đầu trang) hiện mã QR của link mời `?c=MÃ`; bạn bè quét bằng camera là vào đoàn. Thư viện `qrcode-generator` 2.0.4 (MIT) được nhúng bản rút gọn trong thẻ `<script>` đầu tiên của `index.html` (không cần build thêm file, vì lệnh build của Cloudflare chỉ copy vài file cố định). Hàm dùng: `qrSvg(text)`.
 
 ## Quy ước
 - Giao diện EN/VI: chuỗi gốc tiếng Anh, bản dịch ở object `VI` trong `index.html`. Thêm chuỗi mới thì thêm cả bản VI.
