@@ -1729,6 +1729,18 @@ const VI = {
 "Unplanned stop": "Điểm phát sinh",
 "Turn on crew alerts": "Bật thông báo đoàn",
 "Undo": "Hoàn tác",
+"Departure reminder": "Nhắc giờ xuất phát",
+"Reminds you before each day's departure time while the app is open. Add the days to your calendar to be reminded even when the app is closed.": "Nhắc trước giờ xuất phát của từng ngày khi đang mở app. Thêm vào lịch để được nhắc cả khi tắt app.",
+"{0} min before": "Trước {0} phút",
+"{0} h before": "Trước {0} giờ",
+"⏰ {0} min until departure": "⏰ Còn {0} phút nữa xuất phát",
+"⏰ Time to ride!": "⏰ Đến giờ xuất phát!",
+"Day {0} · departs {1}": "Ngày {0} · xuất phát lúc {1}",
+"Add departures to calendar": "Thêm giờ xuất phát vào lịch",
+"Calendar file saved": "Đã tạo file lịch, mở file để thêm vào lịch",
+"Set a start date and a departure time first.": "Hãy đặt ngày khởi hành và giờ xuất phát trước.",
+"Dismiss": "Đóng",
+"Departure": "Xuất phát",
 "Search expenses": "Tìm khoản chi",
 "Paid by": "Người trả",
 "Anyone": "Ai cũng được",
@@ -3224,6 +3236,7 @@ function renderRouteView(t, totalKm, doneStops) {
         <button class="btn sm ghost" id="adhocStopBtn">🚧 ${L('Unplanned stop')}</button>
         <button class="btn sm sos-btn" id="sosOpenBtn">🆘 SOS</button>
         ${pushControlHtml(t)}
+        ${t.startDate && (t.days || []).some(d => d.start) ? `<button class="btn sm ghost" id="addCalBtn">📅 ${L('Add departures to calendar')}</button>` : ''}
         ${canEditRoute(t) && stops.length ? `<button class="btn sm ghost" id="clearRouteBtn" style="color:var(--danger);border-color:transparent;background:none;margin-left:auto">🗑️ ${L('Clear route')}</button>` : ''}
       </div>
       ${t.code && !canEditRoute(t) ? `<div class="viewer-note">🔒 <span>${L('View only. The owner decides who can edit the route.')}</span></div>` : ''}
@@ -4020,7 +4033,7 @@ $('dayForm').addEventListener('submit', ev => {
     t.days.push(obj);
   }
   if (notify && t.code) markSeen('days-' + t.code, 'd' + day + '@' + obj.notifyAt);
-  $('daySheet').close(); render(true);
+  $('daySheet').close(); render(true); setTimeout(checkDepartureReminder, 300);
   toast(!start ? 'Departure time cleared' : notify ? 'Departure time saved, crew alerted' : 'Departure time saved');
   if (fb && t.code) {
     const ref = fb.doc(fb.db, 'trips', t.code, 'days', String(day));
@@ -5889,6 +5902,92 @@ function exportCsv() {
 }
 document.addEventListener('click', e => { if (e.target.closest('#exportCsvBtn')) exportCsv(); });
 
+/* ---------- Departure reminders ---------- */
+const REMIND_KEY = 'ride-ledger-remind-min', REMIND_SEEN_KEY = 'ride-ledger-remind-seen';
+const REMIND_OPTS = [0, 15, 30, 60, 120];
+function getRemindMin() {
+  try { const raw = localStorage.getItem(REMIND_KEY); if (raw === null) return 30; const v = Number(raw); return REMIND_OPTS.includes(v) ? v : 30; } catch { return 30; }
+}
+function departureAt(t, d) {
+  const date = dayDateStr(t.startDate, Number(d.day)), m = /^(\d{2}):(\d{2})$/.exec(d.start || '');
+  if (!date || !m) return null;
+  const [y, mo, da] = date.split('-').map(Number);
+  return new Date(y, mo - 1, da, +m[1], +m[2], 0);
+}
+const remindSeen = () => { try { return JSON.parse(localStorage.getItem(REMIND_SEEN_KEY)) || []; } catch { return []; } };
+function localNotify(title, body, tag) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const opts = {body, icon: 'icons/icon-192.png', tag};
+  const fallback = () => { try { new Notification(title, opts); } catch {} };
+  if (navigator.serviceWorker?.getRegistration) navigator.serviceWorker.getRegistration().then(r => r ? r.showNotification(title, opts) : fallback()).catch(fallback);
+  else fallback();
+}
+function checkDepartureReminder() {
+  const t = trip(), lead = getRemindMin();
+  if (!lead || !t || !t.startDate) return;
+  const seen = remindSeen(), now = Date.now();
+  for (const d of (t.days || [])) {
+    const at = departureAt(t, d); if (!at) continue;
+    const mins = Math.ceil((at - now) / 60000);
+    if (mins > lead || mins < -10) continue;
+    const key = (t.code || t.id) + '|' + d.day + '|' + d.start + '|' + dayDateStr(t.startDate, Number(d.day)) + '|' + lead;
+    if (seen.includes(key)) continue;
+    try { localStorage.setItem(REMIND_SEEN_KEY, JSON.stringify(seen.concat(key).slice(-60))); } catch {}
+    const title = mins > 0 ? L('⏰ {0} min until departure', mins) : L('⏰ Time to ride!');
+    const sub = L('Day {0} · departs {1}', d.day, d.start);
+    showRemindBar(title, sub);
+    localNotify(title, sub, 'depart-' + d.day);
+    try { navigator.vibrate?.([200, 100, 200]); } catch {}
+    return;
+  }
+}
+function showRemindBar(title, sub) {
+  let el = $('remindBar');
+  if (!el) { el = document.createElement('div'); el.id = 'remindBar'; el.className = 'crew-alert remind'; el.setAttribute('role', 'alert'); document.body.appendChild(el); }
+  const hasStops = (trip().stops || []).length > 0;
+  el.innerHTML = `<div class="ca-title">${esc(title)}</div><div style="opacity:.85;margin-bottom:10px">${esc(sub)}</div>
+    <div class="row" style="gap:8px">${hasStops ? `<button type="button" class="btn sm" data-remind="drive">🏍️ ${esc(L('Drive mode'))}</button>` : ''}<button type="button" class="btn sm ghost" data-remind="close">${esc(L('Dismiss'))}</button></div>`;
+  el.classList.add('show');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-remind]'); if (!b) return;
+  $('remindBar')?.classList.remove('show');
+  if (b.dataset.remind === 'drive') openDrive();
+});
+setInterval(checkDepartureReminder, 30000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkDepartureReminder(); });
+setTimeout(checkDepartureReminder, 2500);
+
+/* Calendar file: an alarm that fires even when the app is closed. */
+const icsEsc = x => String(x || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/[,;]/g, m => '\\' + m);
+function buildIcs(t) {
+  const lead = getRemindMin() || 30, f = d => d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + 'T' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0') + '00';
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ride Ledger//VI', 'CALSCALE:GREGORIAN'];
+  [...(t.days || [])].sort((a, b) => a.day - b.day).forEach(d => {
+    const at = departureAt(t, d); if (!at) return;
+    const first = sortedStops(t).filter(x => (x.day || 1) === Number(d.day)).slice(0, 4).map(x => (x.time ? x.time + ' ' : '') + x.title).join('\n');
+    const title = '🏍️ ' + t.name + ' · ' + L('Day {0} · departs {1}', d.day, d.start);
+    out.push('BEGIN:VEVENT', 'UID:' + (t.code || t.id) + '-day' + d.day + '@rideledger', 'DTSTAMP:' + stamp, 'DTSTART:' + f(at), 'DTEND:' + f(new Date(at.getTime() + 30 * 60000)),
+      'SUMMARY:' + icsEsc(title), ...(first ? ['DESCRIPTION:' + icsEsc(first)] : []),
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc(title), 'TRIGGER:-PT' + lead + 'M', 'END:VALARM',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc(title), 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
+  });
+  out.push('END:VCALENDAR');
+  return out.join('\r\n') + '\r\n';
+}
+function exportIcs() {
+  const t = trip();
+  if (!t.startDate || !(t.days || []).some(d => d.start)) { toast('Set a start date and a departure time first.'); return; }
+  const blob = new Blob([buildIcs(t)], {type: 'text/calendar;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = ((t.name || 'trip').replace(/[^\w\u00C0-\u1EF9 -]+/g, '').trim().replace(/\s+/g, '-').slice(0, 40) || 'trip') + '.ics';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('Calendar file saved');
+}
+document.addEventListener('click', e => { if (e.target.closest('#addCalBtn, #setAddCalBtn')) exportIcs(); });
+
 /* Road SOS with 1-tap GPS + Crew Push + Lead/Sweep quick call */
 const SOS_REASONS = ['Flat tire', 'Engine / chain trouble', 'Out of fuel', 'Crash / need help', 'Separated from crew'];
 let sosState = {lat: null, lng: null, acc: null, status: 'idle', reason: SOS_REASONS[0], note: ''};
@@ -6152,7 +6251,7 @@ document.addEventListener('submit', e => {
 });
 
 /* ---------- v7.13: App Settings tab, Dark mode, Fuel threshold, Full Backup & Force Update ---------- */
-const APP_VERSION = 'v7.16.0';
+const APP_VERSION = 'v7.17.0';
 const THEME_KEY = 'ride-ledger-theme';
 const PALETTE_KEY = 'ride-ledger-palette';
 const PALETTES = {
@@ -6278,6 +6377,11 @@ function renderSettingsView(t) {
         <div class="set-lbl"><strong>${esc(L('Crew alerts (Web Push)'))}</strong><span>${esc(pushStatus)}</span></div>
         ${pushBtn}
       </div>
+      <div class="set-row" style="display:block">
+        <div class="set-lbl"><strong>${esc(L('Departure reminder'))}</strong><span>${esc(L("Reminds you before each day's departure time while the app is open. Add the days to your calendar to be reminded even when the app is closed."))}</span></div>
+        <div class="pills" style="margin-top:8px">${REMIND_OPTS.map(m => `<label class="pill"><input type="radio" name="setRemindMin" value="${m}" ${getRemindMin() === m ? 'checked' : ''}><span>${m === 0 ? esc(L('Off')) : m < 60 ? esc(L('{0} min before', m)) : esc(L('{0} h before', m / 60))}</span></label>`).join('')}</div>
+        <button type="button" class="btn sm ghost" id="setAddCalBtn" style="margin-top:10px">📅 ${esc(L('Add departures to calendar'))}</button>
+      </div>
       <div class="set-row">
         <div class="set-lbl"><strong>${esc(L('Home Screen app'))}</strong><span>${esc(standalone ? L('Installed as an app') : L('Install for full-screen & offline use'))}</span></div>
         ${standalone ? '' : `<button type="button" class="btn sm ghost" id="setInstallBtn">${esc(L('Add to Home Screen'))}</button>`}
@@ -6320,6 +6424,10 @@ document.addEventListener('submit', e => {
   }
 });
 document.addEventListener('change', e => {
+  if (e.target.name === 'setRemindMin') {
+    try { localStorage.setItem(REMIND_KEY, String(Number(e.target.value))); } catch {}
+    return;
+  }
   if (e.target.name === 'setFuelKm') {
     const v = Number(e.target.value);
     try { localStorage.setItem(FUEL_KM_KEY, String(isFinite(v) && v >= 0 ? v : 180)); } catch {}
