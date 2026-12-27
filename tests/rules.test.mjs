@@ -54,6 +54,14 @@ await t('uneven split: share outside allowed set rejected', assertFails(setDoc(P
 await t('uneven split: zero or negative share rejected', assertFails(setDoc(P(bob,'expenses','w6'), e({weights:[0, 1]}))));
 await t('uneven split: non-list weights rejected', assertFails(setDoc(P(bob,'expenses','w7'), e({weights:'1,1'}))));
 await t('uneven split: string shares rejected', assertFails(setDoc(P(bob,'expenses','w8'), e({weights:['1','1']}))));
+await t('fuel log: liters + odo + fuelFor allowed', assertSucceeds(setDoc(P(bob,'expenses','f1'), e({cat:'Xăng dầu', liters:3.5, odo:12345, fuelFor:'m1'}))));
+await t('fuel log: whole-number liters allowed', assertSucceeds(setDoc(P(bob,'expenses','f2'), e({liters:4, odo:100}))));
+await t('fuel log: zero liters rejected', assertFails(setDoc(P(bob,'expenses','f3'), e({liters:0}))));
+await t('fuel log: 500 liters rejected', assertFails(setDoc(P(bob,'expenses','f4'), e({liters:500}))));
+await t('fuel log: negative odometer rejected', assertFails(setDoc(P(bob,'expenses','f5'), e({odo:-5}))));
+await t('fuel log: odometer over 1,000,000 rejected', assertFails(setDoc(P(bob,'expenses','f6'), e({odo:2000000}))));
+await t('fuel log: string liters rejected', assertFails(setDoc(P(bob,'expenses','f7'), e({liters:'3'}))));
+await t('fuel log: empty fuelFor rejected', assertFails(setDoc(P(bob,'expenses','f8'), e({fuelFor:''}))));
 await t('undo delete: creator can re-create the expense with same id', (async () => { await assertSucceeds(deleteDoc(P(bob,'expenses','w1'))); await assertSucceeds(setDoc(P(bob,'expenses','w1'), e({by:'bob', weights:[1, 0.5]}))); })());
 await t('expense empty split rejected', assertFails(setDoc(P(bob,'expenses','e7'), e({split:[]}))));
 await t('expense + small photo allowed', assertSucceeds(setDoc(P(bob,'expenses','e8'), e({photo:'data:image/jpeg;base64,' + 'A'.repeat(5000)}))));

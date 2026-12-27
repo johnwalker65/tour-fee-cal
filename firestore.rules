@@ -118,7 +118,7 @@ service cloud.firestore {
     // Strict schema validator for /trips/{tripId}/expenses/{expenseId} (create and update).
     function isValidExpense(data) {
       return data.keys().hasAll(['desc', 'amount', 'payer', 'cat', 'split', 'date', 'ts'])
-        && data.keys().hasOnly(['desc', 'amount', 'payer', 'cat', 'split', 'date', 'ts', 'by', 'photo', 'weights'])
+        && data.keys().hasOnly(['desc', 'amount', 'payer', 'cat', 'split', 'date', 'ts', 'by', 'photo', 'weights', 'liters', 'odo', 'fuelFor'])
         && data.desc is string
         && data.desc.size() >= 1
         && data.desc.size() <= 200
@@ -142,6 +142,10 @@ service cloud.firestore {
         && (!('weights' in data) || (data.weights is list
           && data.weights.size() == data.split.size()
           && data.weights.hasOnly([0.5, 1, 1.5, 2, 3])))
+        // Fuel log (only meaningful for the fuel category): liters filled, odometer reading, whose bike.
+        && (!('liters' in data) || ((data.liters is int || data.liters is float) && data.liters > 0 && data.liters <= 200))
+        && (!('odo' in data) || ((data.odo is int || data.odo is float) && data.odo > 0 && data.odo <= 1000000))
+        && (!('fuelFor' in data) || (data.fuelFor is string && data.fuelFor.size() >= 1 && data.fuelFor.size() <= 40))
         && data.date is string
         && data.date.size() <= 16
         && isValidTimestampNum(data.ts);

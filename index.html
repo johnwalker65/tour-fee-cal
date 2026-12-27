@@ -1032,6 +1032,10 @@
   .link-btn{background:none;border:none;color:var(--accent,var(--brand));font-weight:800;font-size:13px;padding:6px 4px;min-height:32px}
   .qr-box{background:#fff;border-radius:16px;padding:10px;width:min(220px,70%);margin:12px auto 4px;box-shadow:var(--shadow-sm)}
   .qr-box svg{display:block;width:100%;height:auto}
+  .fuel-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 0;border-bottom:1px solid var(--line2)}
+  .fuel-row:last-child{border-bottom:0}
+  .fuel-row b{font-size:17px}
+  .fuel-big{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:24px;color:var(--accent,var(--brand));white-space:nowrap}
   .hint-fold{margin-top:8px}
   .hint-fold summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--muted);list-style:none}
   .hint-fold summary::before{content:'ⓘ ';}
@@ -1222,6 +1226,16 @@
         <summary>Uneven split (optional)</summary>
         <div class="hint" style="margin:6px 0">Tap a number to change someone's share: ½, 1, 1½, 2 or 3 parts.</div>
         <div id="shareRows"></div>
+      </details>
+      <details class="field share-box" id="fuelBox" hidden>
+        <summary>Fuel details (optional)</summary>
+        <div class="hint" style="margin:6px 0">Fill the tank each time so the consumption is accurate.</div>
+        <div class="exp-filter-row">
+          <div><label for="expLiters">Liters filled</label><input class="input" id="expLiters" inputmode="decimal" placeholder="0" autocomplete="off"></div>
+          <div><label for="expOdo">Odometer (km)</label><input class="input" id="expOdo" inputmode="numeric" placeholder="0" autocomplete="off"></div>
+        </div>
+        <label for="expFuelFor" style="margin-top:8px;display:block">Whose bike</label>
+        <select class="input" id="expFuelFor"></select>
       </details>
       <div class="field">
         <label for="expDate">Ride date</label>
@@ -1737,6 +1751,17 @@ const VI = {
 "Unplanned stop": "Điểm phát sinh",
 "Turn on crew alerts": "Bật thông báo đoàn",
 "Undo": "Hoàn tác",
+"Same as who paid": "Giống người trả",
+"Fuel details (optional)": "Chi tiết đổ xăng (tuỳ chọn)",
+"Liters filled": "Số lít đã đổ",
+"Odometer (km)": "Số km trên đồng hồ",
+"Whose bike": "Xe của ai",
+"Fill the tank each time so the consumption is accurate.": "Mỗi lần nên đổ đầy bình để mức tiêu hao chính xác.",
+"Fuel log": "Sổ đổ xăng",
+"{0} L/100 km": "{0} lít/100 km",
+"{0} L · {1} km · {2}/km": "{0} lít · {1} km · {2}/km",
+"Log liters and the odometer on the next fill-up to see consumption.": "Ghi số lít và số km ở lần đổ tiếp theo để xem mức tiêu hao.",
+"Liters and odometer": "Số lít và số km",
 "QR code to join the crew": "Mã QR để vào đoàn",
 "Friends scan this with the phone camera to join the crew.": "Bạn bè quét bằng camera điện thoại để vào đoàn.",
 "Departure reminder": "Nhắc giờ xuất phát",
@@ -2594,7 +2619,10 @@ function cleanExpenseDoc(e) {
     ts: Number(e.ts) || Date.now(),
     ...(e.by ? {by: String(e.by).slice(0, 128)} : {}),
     ...(isImgData(e.photo) ? {photo: e.photo} : {}),
-    ...(weights.some(w => w !== 1) ? {weights} : {})
+    ...(weights.some(w => w !== 1) ? {weights} : {}),
+    ...(e.cat === 'Xăng dầu' && Number(e.liters) > 0 && Number(e.liters) <= 200 ? {liters: Math.round(Number(e.liters) * 100) / 100} : {}),
+    ...(e.cat === 'Xăng dầu' && Number(e.odo) > 0 && Number(e.odo) <= 1000000 ? {odo: Math.round(Number(e.odo))} : {}),
+    ...(e.cat === 'Xăng dầu' && e.fuelFor ? {fuelFor: String(e.fuelFor).slice(0, 40)} : {})
   };
 }
 function cleanStopDoc(s) {
@@ -3702,6 +3730,31 @@ function renderExpensesView(t, calc) {
 }
 
 /* 5. Render Chốt Sổ */
+/* ---------- Fuel log: consumption per bike from liters + odometer (fill-the-tank method) ---------- */
+function fuelStats(t) {
+  const by = {};
+  t.expenses.forEach(e => {
+    if (e.cat !== 'Xăng dầu' || !(e.liters > 0) || !(e.odo > 0)) return;
+    const who = e.fuelFor || (t.members.some(m => m.id === e.payer) ? e.payer : '');
+    if (!who) return;
+    (by[who] ||= []).push(e);
+  });
+  return Object.entries(by).map(([id, list]) => {
+    list.sort((a, b) => a.odo - b.odo || a.ts - b.ts);
+    const first = list[0], last = list[list.length - 1], km = last.odo - first.odo;
+    const liters = list.slice(1).reduce((a, e) => a + e.liters, 0), cost = list.slice(1).reduce((a, e) => a + e.amount, 0);
+    return {id, name: nameOf(id, t), fills: list.length, km, liters, cost, l100: km > 0 ? liters / km * 100 : 0, perKm: km > 0 ? cost / km : 0};
+  }).sort((a, b) => b.fills - a.fills);
+}
+function fuelCardHtml(t) {
+  const st = fuelStats(t);
+  if (!st.length) return '';
+  const rows = st.map(x => x.km > 0
+    ? `<div class="fuel-row"><div><b>${esc(x.name)}</b><div class="muted" style="font-size:13px">${esc(L('{0} L · {1} km · {2}/km', numLoc(Math.round(x.liters * 10) / 10), numLoc(x.km), fmt(Math.round(x.perKm))))}</div></div><div class="fuel-big">${esc(L('{0} L/100 km', (Math.round(x.l100 * 10) / 10).toString().replace('.', lang === 'vi' ? ',' : '.')))}</div></div>`
+    : `<div class="fuel-row"><div><b>${esc(x.name)}</b><div class="muted" style="font-size:13px">${esc(L('Log liters and the odometer on the next fill-up to see consumption.'))}</div></div></div>`).join('');
+  return `<div class="card"><h2>⛽ ${esc(L('Fuel log'))}</h2>${rows}</div>`;
+}
+
 function renderSummaryView(t, calc) {
   const {bal, total, cats, fundCollected, fundSpent, fundRemaining, treasId, budgetTotal} = calc;
   const n = t.members.length;
@@ -3755,7 +3808,7 @@ function renderSummaryView(t, calc) {
       return `<div class="person"><div class="person-top"><span>${esc(m.name)}</span>
         <span class="${d > 0.5 ? 'pos' : d < -0.5 ? 'neg' : 'muted'}">${d > 0.5 ? '+' + fmt(d) + ' ' + L('(gets back)') : d < -0.5 ? '-' + fmt(-d) + ' ' + L('(owes)') : L('even')}</span></div>
         <div class="person-sub"> ${L('Share {0} ({1})', fmt(b.share), detailParts.join(', '))}</div></div>`;
-    }).join('')}</div>` : ''}`;
+    }).join('')}</div>` :''}${fuelCardHtml(t)}`;
 }
 
 /* ---------- Tabs & Contextual FAB ---------- */
@@ -3896,7 +3949,7 @@ function joinByCode(rawInput) {
    you press Save, ask before overwriting; if they deleted the item, say so instead of silently dropping the edit. */
 const EDIT_FIELDS = {
   stop: ['day', 'time', 'kind', 'title', 'km', 'place', 'note', 'adhoc', 'by'],
-  exp: ['desc', 'amount', 'payer', 'cat', 'split', 'date'],
+  exp: ['desc', 'amount', 'payer', 'cat', 'split', 'date', 'liters', 'odo', 'fuelFor'],
   member: ['name', 'role', 'bike', 'phone', 'pillionOf'],
   room: ['name', 'note', 'members']
 };
@@ -4511,10 +4564,17 @@ function openExpense(id) {
   $('splitPills').innerHTML = crewOrder(t).map(m => pill('checkbox', 'split', m.id, esc(m.name), split.has(m.id))).join('');
   expWeights = e ? expenseWeights(e) : {};
   $('shareBox').open = Object.values(expWeights).some(w => w !== 1);
+  $('expLiters').value = e && e.liters ? String(e.liters) : '';
+  $('expOdo').value = e && e.odo ? String(e.odo) : '';
+  $('expFuelFor').innerHTML = `<option value="">${esc(L('Same as who paid'))}</option>` + crewOrder(t).map(m => `<option value="${esc(m.id)}" ${e && e.fuelFor === m.id ? 'selected' : ''}>${esc(m.name)}${m.bike ? ' · ' + esc(m.bike) : ''}</option>`).join('');
+  $('fuelBox').open = !!(e && (e.liters || e.odo));
+  syncFuelBox();
   updatePreview();
   $('expSheet').showModal();
   if (!e) setTimeout(() => $('expAmount').focus(), 50);
 }
+function syncFuelBox() { $('fuelBox').hidden = (document.querySelector('#catPills input:checked')?.value) !== 'Xăng dầu'; }
+document.addEventListener('change', e => { if (e.target.name === 'cat') syncFuelBox(); });
 function updatePreview() {
   const v = $('expAmount').value, n = parseAmount(v);
   $('amountPreview').textContent = !v ? L('Shortcuts work: 150k, 1.5m') : n > 10000000000 ? L('Maximum amount is 10 billion') : n ? '= ' + fmt(n) : L('Invalid amount');
@@ -4570,6 +4630,13 @@ $('expForm').addEventListener('submit', ev => {
     if (weights.some(w => w !== 1)) expObj.weights = weights; else delete expObj.weights;
   }
   if (expObj) { if (expPhoto) expObj.photo = expPhoto; else delete expObj.photo; }
+  if (expObj) {
+    const lit = parseFloat(String($('expLiters').value).replace(',', '.')), odo = parseInt(String($('expOdo').value).replace(/\D/g, ''), 10);
+    const fuel = cat === 'Xăng dầu';
+    if (fuel && lit > 0 && lit <= 200) expObj.liters = Math.round(lit * 100) / 100; else delete expObj.liters;
+    if (fuel && odo > 0 && odo <= 1000000) expObj.odo = odo; else delete expObj.odo;
+    if (fuel && $('expFuelFor').value) expObj.fuelFor = $('expFuelFor').value; else delete expObj.fuelFor;
+  }
   localStorage.setItem(KEY + ':lastPayer', payer);
   $('expSheet').close(); render(true); toast(editingId ? 'Changes saved' : 'Expense saved');
   if (fb && t.code && expObj) fb.setDoc(fb.doc(fb.db, 'trips', t.code, 'expenses', expObj.id), cleanExpenseDoc(expObj));
@@ -5889,12 +5956,12 @@ function buildCsv(t) {
   const L2 = [];
   L2.push(row([L('Trip'), t.name, t.startDate || '']));
   L2.push('');
-  L2.push(row([L('Date'), L('What was it for'), L('Category'), L('Amount'), L('Paid from'), L('Split between'), L('Uneven split (optional)')]));
+  L2.push(row([L('Date'), L('What was it for'), L('Category'), L('Amount'), L('Paid from'), L('Split between'), L('Uneven split (optional)'), L('Liters filled'), L('Odometer (km)')]));
   [...t.expenses].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || a.ts - b.ts).forEach(e => {
     const wm = expenseWeights(e);
     L2.push(row([e.date || '', e.desc, catLabel(e.cat), Math.round(e.amount), nameOf(e.payer, t),
       (e.split || []).map(id => nameOf(id, t)).join(' / '),
-      Array.isArray(e.weights) ? (e.split || []).map(id => nameOf(id, t) + ' x' + (wm[id] || 1)).join(' / ') : '']));
+      Array.isArray(e.weights) ? (e.split || []).map(id => nameOf(id, t) + ' x' + (wm[id] || 1)).join(' / ') : '', e.liters || '', e.odo || '']));
   });
   L2.push('');
   L2.push(row([L('Balance per rider'), L('Paid out'), L('Cost share'), L('Net balance')]));
@@ -6265,7 +6332,7 @@ document.addEventListener('submit', e => {
 });
 
 /* ---------- v7.13: App Settings tab, Dark mode, Fuel threshold, Full Backup & Force Update ---------- */
-const APP_VERSION = 'v7.18.0';
+const APP_VERSION = 'v7.19.0';
 const THEME_KEY = 'ride-ledger-theme';
 const PALETTE_KEY = 'ride-ledger-palette';
 const PALETTES = {
