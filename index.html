@@ -1056,6 +1056,12 @@
   html[data-theme="dark"] .pos-badge{background:#332C54;color:#F3EFFA}
   html[data-theme="dark"] .toast{background:#2F2A4D;color:#fff}
   html[data-theme="dark"] .crew-alert{background:#231F3D}
+  html[data-theme="dark"] .pill input:checked + span{background:#3A2A1C;color:#FFC56B;border-color:var(--brand)}
+  /* selected chips follow the colour palette */
+  @supports (background:color-mix(in srgb,red 10%,white)){
+    .pill input:checked + span{background:color-mix(in srgb,var(--brand) 13%,var(--card))}
+    html[data-theme="dark"] .pill input:checked + span{background:color-mix(in srgb,var(--brand2) 20%,var(--card));color:var(--accent)}
+  }
 </style>
 </head>
 <body>
@@ -6076,7 +6082,7 @@ document.addEventListener('submit', e => {
 });
 
 /* ---------- v7.13: App Settings tab, Dark mode, Fuel threshold, Full Backup & Force Update ---------- */
-const APP_VERSION = 'v7.15.3';
+const APP_VERSION = 'v7.15.4';
 const THEME_KEY = 'ride-ledger-theme';
 const PALETTE_KEY = 'ride-ledger-palette';
 const PALETTES = {
