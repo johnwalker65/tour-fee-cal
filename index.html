@@ -1024,6 +1024,12 @@
   .share-chip.on{border-color:var(--brand);color:var(--accent,var(--brand))}
   .sos-sms{display:flex;flex-direction:column;gap:8px;margin-top:10px}
   .sos-offline{background:#FFF6E0;border:1.5px solid #F59E0B;color:#7A4A00;border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px}
+  .exp-filter{display:flex;flex-direction:column;gap:8px;margin:12px 0 4px}
+  .exp-filter-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .exp-filter .input{min-height:42px;padding-top:8px;padding-bottom:8px;font-size:15px}
+  .exp-filter-info{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--muted)}
+  .exp-filter-info:empty{display:none}
+  .link-btn{background:none;border:none;color:var(--accent,var(--brand));font-weight:800;font-size:13px;padding:6px 4px;min-height:32px}
   .hint-fold{margin-top:8px}
   .hint-fold summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--muted);list-style:none}
   .hint-fold summary::before{content:'ⓘ ';}
@@ -1723,6 +1729,14 @@ const VI = {
 "Unplanned stop": "Điểm phát sinh",
 "Turn on crew alerts": "Bật thông báo đoàn",
 "Undo": "Hoàn tác",
+"Search expenses": "Tìm khoản chi",
+"Paid by": "Người trả",
+"Anyone": "Ai cũng được",
+"All categories": "Mọi hạng mục",
+"Showing {0} of {1} · {2}": "Hiện {0}/{1} khoản · {2}",
+"Clear filters": "Xoá bộ lọc",
+"No matching expenses": "Không có khoản chi nào khớp",
+"Try another word or clear the filters.": "Thử từ khác hoặc xoá bộ lọc.",
 "Code": "Mã",
 "Tips": "Mẹo",
 "Stop deleted": "Đã xoá điểm dừng",
@@ -3491,6 +3505,73 @@ document.addEventListener('change', e => {
 });
 
 /* 4. Render Chi Tiêu (Thực chi | Group fund | Dự trù) */
+/* ---------- Expense search & filter ---------- */
+let expQ = '', expPayer = '', expCat = '';
+const normQ = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+const expFiltering = () => !!(expQ.trim() || expPayer || expCat);
+function filterExpenses(t) {
+  const q = normQ(expQ.trim()), qd = expQ.replace(/[^\d]/g, '');
+  return t.expenses.filter(e => {
+    if (expPayer && e.payer !== expPayer) return false;
+    if (expCat && e.cat !== expCat) return false;
+    if (!q) return true;
+    const hay = normQ([e.desc, catLabel(e.cat), nameOf(e.payer, t), e.date].join(' '));
+    return hay.includes(q) || (qd.length >= 2 && String(Math.round(e.amount)).includes(qd));
+  });
+}
+function expFilterBar(t) {
+  if (t.expenses.length < 4 && !expFiltering()) return '';
+  const payers = [...new Set(t.expenses.map(e => e.payer))];
+  const cats = [...new Set(t.expenses.map(e => e.cat))];
+  return `<div class="exp-filter">
+    <input class="input" type="search" id="expSearch" placeholder="${esc(L('Search expenses'))}" aria-label="${esc(L('Search expenses'))}" value="${esc(expQ)}" autocomplete="off">
+    <div class="exp-filter-row">
+      <select class="input" id="expPayerSel" aria-label="${esc(L('Paid by'))}"><option value="">${esc(L('Anyone'))}</option>${payers.map(id => `<option value="${esc(id)}" ${expPayer === id ? 'selected' : ''}>${esc(nameOf(id, t))}</option>`).join('')}</select>
+      <select class="input" id="expCatSel" aria-label="${esc(L('Category'))}"><option value="">${esc(L('All categories'))}</option>${cats.map(c => `<option value="${esc(c)}" ${expCat === c ? 'selected' : ''}>${esc(catLabel(c))}</option>`).join('')}</select>
+    </div>
+    <div class="exp-filter-info" id="expFilterInfo"></div>
+  </div>`;
+}
+function expListHtml(t, n) {
+  const filtered = filterExpenses(t);
+  const info = $('expFilterInfo');
+  if (info) {
+    info.innerHTML = expFiltering()
+      ? `<span>${esc(L('Showing {0} of {1} · {2}', filtered.length, t.expenses.length, fmt(filtered.reduce((a, e) => a + e.amount, 0))))}</span><button type="button" class="link-btn" id="expFilterClear">${esc(L('Clear filters'))}</button>`
+      : '';
+  }
+  if (!filtered.length) return `<div class="empty"><strong>${esc(L('No matching expenses'))}</strong>${esc(L('Try another word or clear the filters.'))}</div>`;
+  const sorted = filtered.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.ts - a.ts));
+  const groups = {};
+  sorted.forEach(e => (groups[e.date || ''] ||= []).push(e));
+  return Object.entries(groups).map(([d, list]) => {
+    const sum = list.reduce((s, e) => s + e.amount, 0);
+    return `<div class="day"><span>${dayLabel(d)}</span><span>${fmt(sum)}</span></div><div class="list">${list.map(e => {
+      const all = e.split.length === n;
+      const isFund = e.payer === FUND_ID;
+      return `<button class="item" data-edit="${esc(e.id)}">
+        <span class="cat-dot" aria-hidden="true">${catSvg(e.cat)}</span>
+        <span class="item-main"><span class="item-title">${esc(e.desc)}</span>
+        <span class="item-sub">${isFund ? L('Paid from group fund') : esc(L('{0} paid', nameOf(e.payer, t)))}, ${all ? L('split with everyone') : L('split {0} people', e.split.length)}${Array.isArray(e.weights) ? ' · ' + L('uneven shares') : ''}${isImgData(e.photo) ? ' 📎' : ''}</span></span>
+        <span class="item-amt">${fmt(e.amount)}</span></button>`;
+    }).join('')}</div>`;
+  }).join('');
+}
+function refreshExpList() {
+  const t = trip(), w = $('expListWrap');
+  if (w) w.innerHTML = expListHtml(t, t.members.length);
+}
+document.addEventListener('input', e => { if (e.target.id === 'expSearch') { expQ = e.target.value; refreshExpList(); } });
+document.addEventListener('change', e => {
+  if (e.target.id === 'expPayerSel') { expPayer = e.target.value; refreshExpList(); }
+  else if (e.target.id === 'expCatSel') { expCat = e.target.value; refreshExpList(); }
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('#expFilterClear')) return;
+  expQ = expPayer = expCat = '';
+  render(true);
+});
+
 function renderExpensesView(t, calc) {
   const el = $('view-expenses');
   const {total, fundCollected, fundSpent, fundRemaining, treasId, budgetTotal} = calc;
@@ -3511,21 +3592,10 @@ function renderExpensesView(t, calc) {
         : `<div class="empty">${motoSvg}<strong>${L('Nobody in the crew yet')}</strong>${L('Add your crew first, then you can split costs on the road.')}<div class="actions-row"><button class="btn" data-goto="members">${L('Build the crew')}</button></div></div>`);
       return;
     }
-    const sorted = [...t.expenses].sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.ts - a.ts));
-    const groups = {};
-    sorted.forEach(e => (groups[e.date || ''] ||= []).push(e));
-    el.innerHTML = segHtml + Object.entries(groups).map(([d, list]) => {
-      const sum = list.reduce((s, e) => s + e.amount, 0);
-      return `<div class="day"><span>${dayLabel(d)}</span><span>${fmt(sum)}</span></div><div class="list">${list.map(e => {
-        const all = e.split.length === n;
-        const isFund = e.payer === FUND_ID;
-        return `<button class="item" data-edit="${esc(e.id)}">
-          <span class="cat-dot" aria-hidden="true">${catSvg(e.cat)}</span>
-          <span class="item-main"><span class="item-title">${esc(e.desc)}</span>
-          <span class="item-sub">${isFund ? L('Paid from group fund') : esc(L('{0} paid', nameOf(e.payer, t)))}, ${all ? L('split with everyone') : L('split {0} people', e.split.length)}${Array.isArray(e.weights) ? ' · ' + L('uneven shares') : ''}${isImgData(e.photo) ? ' 📎' : ''}</span></span>
-          <span class="item-amt">${fmt(e.amount)}</span></button>`;
-      }).join('')}</div>`;
-    }).join('');
+    const hadFocus = document.activeElement && document.activeElement.id === 'expSearch';
+    el.innerHTML = segHtml + expFilterBar(t) + `<div id="expListWrap">${expListHtml(t, n)}</div>`;
+    refreshExpList();
+    if (hadFocus) { const i = $('expSearch'); if (i) { i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch {} } }
   } else if (expSub === 'fund') {
     el.innerHTML = segHtml + (!n
       ? `<div class="empty">${ICONS.fund}<strong>${L('Build your crew first')}</strong>${L('Add riders to the crew to collect the group fund.')}<div class="actions-row"><button class="btn" data-goto="members">${L('Build the crew')}</button></div></div>`
@@ -6082,7 +6152,7 @@ document.addEventListener('submit', e => {
 });
 
 /* ---------- v7.13: App Settings tab, Dark mode, Fuel threshold, Full Backup & Force Update ---------- */
-const APP_VERSION = 'v7.15.4';
+const APP_VERSION = 'v7.16.0';
 const THEME_KEY = 'ride-ledger-theme';
 const PALETTE_KEY = 'ride-ledger-palette';
 const PALETTES = {
