@@ -1036,6 +1036,22 @@
   .fuel-row:last-child{border-bottom:0}
   .fuel-row b{font-size:17px}
   .fuel-big{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:24px;color:var(--accent,var(--brand));white-space:nowrap}
+  .tl{display:flex;flex-direction:column;margin-top:4px}
+  .tl-item{display:grid;grid-template-columns:46px 34px 1fr auto;gap:8px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line2)}
+  .tl-item:last-child{border-bottom:0}
+  .tl-time{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:17px;color:var(--muted);padding-top:4px;font-variant-numeric:tabular-nums}
+  .tl-dot{width:32px;height:32px;border-radius:50%;background:var(--soft2);color:var(--cockpit);display:grid;place-items:center}
+  .tl-dot svg{width:17px;height:17px}
+  .tl-dot.plan{background:color-mix(in srgb,var(--brand) 16%,var(--card));color:var(--accent,var(--brand))}
+  .tl-item.done .tl-title{color:var(--muted);text-decoration:line-through}
+  .tl-body{min-width:0;cursor:pointer}
+  .tl-title{font-weight:700;overflow-wrap:anywhere}
+  .tl-sub{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+  .tl-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .tl-depart{font-weight:700;font-size:14px;color:var(--accent,var(--brand));margin:2px 0 4px}
+  .chip-btn{display:inline-flex;align-items:center;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 12px;min-height:32px;font-size:13px;font-weight:700;text-decoration:none}
+  .chip-btn.on{border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--card))}
+  .day-card .card-head{margin-bottom:4px}
   .hint-fold{margin-top:8px}
   .hint-fold summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--muted);list-style:none}
   .hint-fold summary::before{content:'ⓘ ';}
@@ -1305,6 +1321,40 @@
       <div class="stack">
         <button class="btn block" type="submit" id="meJoinBtn">Join trip</button>
         <button class="btn ghost block" type="button" id="meLater">Not now</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<!-- Plan item sheet (stay / food / ticket) -->
+<dialog class="sheet" id="planSheet" aria-labelledby="planSheetTitle">
+  <form id="planForm" method="dialog">
+    <div class="sheet-head">
+      <h2 id="planSheetTitle">Add a plan item</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="field">
+        <span class="field-label">Category</span>
+        <div class="pills" id="planKindPills" role="radiogroup" aria-label="Category"></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label for="planDay">Day number</label><input class="input" type="number" id="planDay" min="1" max="60" value="1"></div>
+        <div class="field"><label for="planTime">Planned time</label><input class="input" type="time" id="planTime"></div>
+      </div>
+      <div class="field"><label for="planTitle">Name</label><input class="input" id="planTitle" maxlength="160" placeholder="e.g. Homestay Ha Giang, Pho Bo Dong Van..." autocomplete="off"></div>
+      <div class="field"><label for="planPlace">Address / Maps link</label><input class="input" id="planPlace" maxlength="300" autocomplete="off"></div>
+      <div class="grid-2">
+        <div class="field"><label for="planPrice">Price (optional)</label><input class="input" id="planPrice" inputmode="decimal" placeholder="0" autocomplete="off"></div>
+        <div class="field"><label for="planWho">In charge</label><select class="input" id="planWho"></select></div>
+      </div>
+      <div class="field"><label for="planLink">Booking link</label><input class="input" id="planLink" maxlength="500" inputmode="url" placeholder="https://" autocomplete="off"></div>
+      <div class="field"><label for="planNote">Road notes</label><input class="input" id="planNote" maxlength="300" autocomplete="off"></div>
+      <label class="chk"><input type="checkbox" id="planBooked"><span>Already booked or paid</span></label>
+      <div class="stack" style="margin-top:12px">
+        <button class="btn block" type="submit" id="planSave">Save changes</button>
+        <button class="btn danger block" type="button" id="planDelete" hidden>Delete this plan item</button>
       </div>
     </div>
   </form>
@@ -1761,6 +1811,38 @@ const VI = {
 "Unplanned stop": "Điểm phát sinh",
 "Turn on crew alerts": "Bật thông báo đoàn",
 "Undo": "Hoàn tác",
+"Delete this plan item": "Xoá mục này",
+"Stops": "Điểm dừng",
+"Day by day": "Chi tiết từng ngày",
+"+ Plan item": "+ Mục kế hoạch",
+"Add a plan item": "Thêm mục kế hoạch",
+"Edit plan item": "Sửa mục kế hoạch",
+"Add stay, food, tickets": "Thêm chỗ ở, quán ăn, vé",
+"Stay": "Chỗ ở",
+"Eating out": "Quán ăn",
+"Ticket / Activity": "Vé / Hoạt động",
+"Other": "Khác",
+"Name": "Tên",
+"e.g. Homestay Ha Giang, Pho Bo Dong Van...": "VD: Homestay Hà Giang, Phở bò Đồng Văn...",
+"Address / Maps link": "Địa chỉ / link Maps",
+"Price (optional)": "Giá (tuỳ chọn)",
+"Booking link": "Link đặt chỗ",
+"In charge": "Phụ trách",
+"Nobody": "Chưa giao",
+"Booked": "Đã đặt",
+"Not booked": "Chưa đặt",
+"Already booked or paid": "Đã đặt hoặc đã trả",
+"Plan item saved": "Đã lưu mục kế hoạch",
+"Plan item deleted": "Đã xoá mục kế hoạch",
+"Planned cost": "Dự chi",
+"{0} not booked yet": "{0} mục chưa đặt",
+"Departs {0}": "Xuất phát {0}",
+"Open link": "Mở link",
+"Nothing planned for this day yet.": "Ngày này chưa có gì.",
+"+ Add to day": "+ Thêm vào ngày",
+"Plan the trip day by day": "Lên kế hoạch từng ngày",
+"Add stops in the Stops tab, then add stays, food and tickets here.": "Thêm điểm dừng ở mục Điểm dừng, rồi thêm chỗ ở, quán ăn, vé ở đây.",
+"In charge: {0}": "Phụ trách: {0}",
 "Edit history": "Lịch sử chỉnh sửa",
 "Edit history ({0})": "Lịch sử chỉnh sửa ({0})",
 "Nobody has added, edited or deleted an expense yet.": "Chưa ai thêm, sửa hay xoá khoản chi nào.",
@@ -2444,6 +2526,7 @@ const normalizeTrip = raw => ({
   access: Array.isArray(raw.access) ? raw.access : [],
   settlements: Array.isArray(raw.settlements) ? raw.settlements : [],
   polls: Array.isArray(raw.polls) ? raw.polls : [],
+  plans: Array.isArray(raw.plans) ? raw.plans : [],
   ownerUid: String(raw.ownerUid || ''),
   blank: !!raw.blank,
   created: Number(raw.created) || Date.now()
@@ -2644,6 +2727,28 @@ function cleanExpenseDoc(e) {
     ...(e.cat === 'Xăng dầu' && e.fuelFor ? {fuelFor: String(e.fuelFor).slice(0, 40)} : {})
   };
 }
+const PLAN_KINDS = [
+  {id: 'stay', label: 'Stay', svg: ICONS.camp},
+  {id: 'food', label: 'Eating out', svg: ICONS.food},
+  {id: 'ticket', label: 'Ticket / Activity', svg: ICONS.ticket},
+  {id: 'other', label: 'Other', svg: ICONS.pin}
+];
+const safeHttp = u => /^https?:\/\/[^\s]+$/i.test(String(u || '').trim()) ? String(u).trim() : '';
+function cleanPlanDoc(p) {
+  return {
+    day: Math.min(60, Math.max(1, Math.round(Number(p.day) || 1))),
+    time: String(p.time || '').slice(0, 16),
+    kind: PLAN_KINDS.some(k => k.id === p.kind) ? p.kind : 'other',
+    title: String(p.title || 'Item').trim().slice(0, 160) || 'Item',
+    place: String(p.place || '').trim().slice(0, 300),
+    price: Math.min(10000000000, Math.max(0, Number(p.price) || 0)),
+    booked: Boolean(p.booked),
+    who: String(p.who || '').slice(0, 40),
+    link: safeHttp(p.link).slice(0, 500),
+    note: String(p.note || '').trim().slice(0, 300),
+    created: Number(p.created) || Date.now()
+  };
+}
 function cleanStopDoc(s) {
   return {
     day: Math.min(60, Math.max(1, Math.round(Number(s.day) || 1))),
@@ -2809,6 +2914,7 @@ function attachSync(code) {
   watchCol('access', 'access', (a, b) => (a.created || 0) - (b.created || 0), onAccessSnap);
   watchCol('settlements', 'settlements', null);
   watchCol('polls', 'polls', (a, b) => (b.created || 0) - (a.created || 0));
+  watchCol('plans', 'plans', (a, b) => (a.day - b.day) || String(a.time || '99:99').localeCompare(String(b.time || '99:99')) || (a.created - b.created));
   watchCol('history', 'history', (a, b) => (b.ts || 0) - (a.ts || 0), () => { if ($('histSheet')?.open) renderHistSheet(); });
 }
 
@@ -3031,7 +3137,7 @@ async function pushTripMeta(t) {
 const WRITE_CHUNK = 400;
 async function uploadFullTripToCloud(t, code) {
   if (!fb) { toast('Sync is still loading, try again in 2 seconds'); return false; }
-  const keep = ['ownerUid', 'access', 'members', 'expenses', 'stops', 'gears', 'rooms', 'budgets', 'days', 'settlements', 'polls'];
+  const keep = ['ownerUid', 'access', 'members', 'expenses', 'stops', 'gears', 'rooms', 'budgets', 'days', 'settlements', 'polls', 'plans'];
   const backup = JSON.stringify(Object.fromEntries(keep.map(k => [k, t[k]])));
   t.ownerUid = fb.uid || '';
   t.access = [];
@@ -3052,6 +3158,7 @@ async function uploadFullTripToCloud(t, code) {
   t.budgets.forEach(x => rest.push([ref('budgets', x.id), cleanBudgetDoc(x)]));
   (t.settlements || []).forEach(x => rest.push([ref('settlements', x.id), cleanSettlementDoc(x)]));
   (t.polls || []).forEach(x => rest.push([ref('polls', x.id), cleanPollDoc(x)]));
+  (t.plans || []).forEach(x => rest.push([ref('plans', x.id), cleanPlanDoc(x)]));
   const batches = [head];
   for (let i = 0; i < rest.length; i += WRITE_CHUNK) batches.push(rest.slice(i, i + WRITE_CHUNK));
 
@@ -3295,7 +3402,133 @@ function setStopDone(t, s, done) {
     if (canEditRoute(t)) fb.setDoc(ref, cleanStopDoc(s)); else fb.updateDoc(ref, {done: s.done});
   }
 }
+/* ---------- Day-by-day detail view (timeline of stops + stays / food / tickets) ---------- */
+let routeSub = 'stops'; // 'stops' | 'detail'
+function routeSegHtml() {
+  return `<div class="seg" role="tablist" style="margin-bottom:12px">
+    <button role="tab" data-route-sub="stops" aria-selected="${routeSub === 'stops'}">${esc(L('Stops'))}</button>
+    <button role="tab" data-route-sub="detail" aria-selected="${routeSub === 'detail'}">${esc(L('Day by day'))}</button>
+  </div>`;
+}
 function renderRouteView(t, totalKm, doneStops) {
+  const el = $('view-route');
+  if (routeSub === 'detail') { el.innerHTML = routeSegHtml() + routeDetailHtml(t); return; }
+  renderRouteStopsView(t, totalKm, doneStops);
+  el.insertAdjacentHTML('afterbegin', routeSegHtml());
+}
+function routeDetailHtml(t) {
+  const stops = t.stops || [], plans = t.plans || [], edit = canEditRoute(t);
+  const days = [...new Set([...stops.map(x => x.day || 1), ...plans.map(x => x.day || 1), ...(t.days || []).map(x => Number(x.day))])].filter(Boolean).sort((a, b) => a - b);
+  const totalCost = plans.reduce((a, x) => a + (Number(x.price) || 0), 0);
+  const unbooked = plans.filter(x => !x.booked && (x.kind === 'stay' || x.kind === 'ticket')).length;
+  if (!days.length) {
+    return `<div class="empty">${ICONS.road}<strong>${esc(L('Plan the trip day by day'))}</strong>${esc(L('Add stops in the Stops tab, then add stays, food and tickets here.'))}${edit ? `<div class="actions-row"><button class="btn" data-add-plan="1">${esc(L('Add stay, food, tickets'))}</button></div>` : ''}</div>`;
+  }
+  const head = `<div class="card" style="padding:12px 14px"><div class="row" style="justify-content:space-between;gap:10px;align-items:center">
+    <div><div class="muted" style="font-size:13px">${esc(L('Planned cost'))}</div><div class="fuel-big">${esc(fmt(totalCost))}</div></div>
+    ${unbooked ? `<span class="role-tag fund">⚠ ${esc(L('{0} not booked yet', unbooked))}</span>` : ''}</div></div>`;
+  return head + days.map(day => {
+    const d = dayStartOf(t, day);
+    const ds = stops.filter(x => (x.day || 1) === day), dp = plans.filter(x => (x.day || 1) === day);
+    const km = ds.reduce((a, x) => a + (Number(x.km) || 0), 0), cost = dp.reduce((a, x) => a + (Number(x.price) || 0), 0);
+    const items = [
+      ...ds.map(x => ({t: x.time || '', type: 0, x, kind: 'stop'})),
+      ...dp.map(x => ({t: x.time || '', type: 1, x, kind: 'plan'}))
+    ].sort((a, b) => (a.t || '99:99').localeCompare(b.t || '99:99') || a.type - b.type || (a.x.created || 0) - (b.x.created || 0));
+    const mapLink = place => { const u = place ? mapsHref(place) : ''; return u ? `<a class="map-btn" href="${esc(u)}" target="_blank" rel="noopener">${ICONS.pin}</a>` : ''; };
+    const row = it => {
+      if (it.kind === 'stop') {
+        const s = it.x, k = STOP_KINDS.find(z => z.id === s.kind) || STOP_KINDS[0];
+        return `<div class="tl-item ${s.done ? 'done' : ''}"><div class="tl-time">${esc(s.time || '--:--')}</div><div class="tl-dot">${k.svg}</div>
+          <div class="tl-body" data-edit-stop="${esc(s.id)}"><div class="tl-title">${esc(s.title)}${s.done ? ' ✓' : ''}</div>
+          <div class="tl-sub">${[s.km ? '+' + Number(s.km) + ' km' : '', s.note].filter(Boolean).map(esc).join(' · ')}</div></div>${mapLink(s.place)}</div>`;
+      }
+      const p = it.x, k = PLAN_KINDS.find(z => z.id === p.kind) || PLAN_KINDS[3];
+      const who = p.who && t.members.some(m => m.id === p.who) ? nameOf(p.who, t) : '';
+      const link = safeHttp(p.link);
+      return `<div class="tl-item plan"><div class="tl-time">${esc(p.time || '--:--')}</div><div class="tl-dot plan">${k.svg}</div>
+        <div class="tl-body" data-edit-plan="${esc(p.id)}"><div class="tl-title">${esc(p.title)}</div>
+        <div class="tl-sub">${[esc(L(k.label)), p.price ? esc(fmt(p.price)) : '', who ? esc(L('In charge: {0}', who)) : '', p.place && !/^https?:/i.test(p.place) ? esc(p.place) : '', p.note ? esc(p.note) : ''].filter(Boolean).join(' · ')}</div>
+        <div class="tl-actions"><button type="button" class="chip-btn ${p.booked ? 'on' : ''}" data-plan-booked="${esc(p.id)}" aria-pressed="${!!p.booked}">${p.booked ? '✓ ' + esc(L('Booked')) : esc(L('Not booked'))}</button>${link ? `<a class="chip-btn" href="${esc(link)}" target="_blank" rel="noopener">🔗 ${esc(L('Open link'))}</a>` : ''}</div></div>${mapLink(p.place)}</div>`;
+    };
+    return `<div class="card day-card"><div class="card-head"><h2>${esc(routeDayTitle(t.startDate, day))}</h2>
+      <span class="muted" style="font-size:13px">${[km ? km + ' km' : '', cost ? fmt(cost) : ''].filter(Boolean).map(esc).join(' · ')}</span></div>
+      ${d ? `<div class="tl-depart">🕒 ${esc(L('Departs {0}', d.start))}</div>` : ''}
+      ${items.length ? `<div class="tl">${items.map(row).join('')}</div>` : `<div class="hint">${esc(L('Nothing planned for this day yet.'))}</div>`}
+      ${edit ? `<button type="button" class="btn sm ghost" style="margin-top:10px" data-add-plan="${day}">${esc(L('+ Add to day'))}</button>` : ''}</div>`;
+  }).join('');
+}
+let editingPlanId = null;
+function openPlanSheet(id = null, day = null) {
+  const t = trip();
+  if (!canEditRoute(t)) { toast(NO_EDIT_MSG); return; }
+  const p = id ? (t.plans || []).find(x => x.id === id) : null;
+  editingPlanId = p ? p.id : null;
+  const maxDay = (t.stops || []).reduce((m, x) => Math.max(m, Number(x.day) || 1), 1);
+  $('planSheetTitle').textContent = p ? L('Edit plan item') : L('Add a plan item');
+  $('planSave').textContent = p ? L('Save changes') : L('Save to route');
+  $('planDelete').hidden = !p;
+  $('planDay').value = p ? p.day : (day && day > 0 ? day : maxDay);
+  $('planTime').value = p ? (p.time || '') : '';
+  $('planTitle').value = p ? p.title : '';
+  $('planPlace').value = p ? (p.place || '') : '';
+  $('planPrice').value = p && p.price ? numLoc(p.price) : '';
+  $('planLink').value = p ? (p.link || '') : '';
+  $('planNote').value = p ? (p.note || '') : '';
+  $('planBooked').checked = !!(p && p.booked);
+  const kind = p ? p.kind : 'stay';
+  $('planKindPills').innerHTML = PLAN_KINDS.map(k => pill('radio', 'planKind', k.id, `${k.svg}${esc(L(k.label))}`, k.id === kind)).join('');
+  $('planWho').innerHTML = `<option value="">${esc(L('Nobody'))}</option>` + crewOrder(t).map(m => `<option value="${esc(m.id)}" ${p && p.who === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('');
+  $('planSheet').showModal();
+  if (!p) setTimeout(() => $('planTitle').focus(), 50);
+}
+function savePlanDoc(t, p) { if (fb && t.code) fb.setDoc(fb.doc(fb.db, 'trips', t.code, 'plans', p.id), cleanPlanDoc(p)); }
+$('planForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const t = trip();
+  if (!canEditRoute(t)) { toast(NO_EDIT_MSG); return; }
+  const title = $('planTitle').value.trim();
+  if (!title) { toast('Enter a name'); $('planTitle').focus(); return; }
+  const kind = document.querySelector('#planKindPills input:checked')?.value || 'other';
+  const data = {
+    day: Math.min(60, Math.max(1, parseInt($('planDay').value, 10) || 1)), time: $('planTime').value || '', kind, title: title.slice(0, 160),
+    place: $('planPlace').value.trim().slice(0, 300), price: parseAmount($('planPrice').value) || 0, who: $('planWho').value || '',
+    link: safeHttp($('planLink').value), note: $('planNote').value.trim().slice(0, 300), booked: $('planBooked').checked
+  };
+  t.plans = t.plans || [];
+  let p = editingPlanId ? t.plans.find(x => x.id === editingPlanId) : null;
+  if (p) Object.assign(p, data); else { p = {id: uid(), created: Date.now(), ...data}; t.plans.push(p); }
+  $('planSheet').close(); render(true); toast('Plan item saved');
+  savePlanDoc(t, p);
+});
+$('planDelete').addEventListener('click', () => {
+  const t = trip(), id = editingPlanId, cur = (t.plans || []).find(x => x.id === id);
+  if (!cur || !canEditRoute(t)) return;
+  t.plans = t.plans.filter(x => x.id !== id);
+  $('planSheet').close(); render(true);
+  if (fb && t.code) fb.deleteDoc(fb.doc(fb.db, 'trips', t.code, 'plans', id));
+  toastUndo('Plan item deleted', () => { t.plans.push(cur); render(true); savePlanDoc(t, cur); });
+});
+document.addEventListener('click', e => {
+  const sub = e.target.closest('[data-route-sub]');
+  if (sub) { routeSub = sub.dataset.routeSub; render(true); updateFab(); return; }
+  const bk = e.target.closest('[data-plan-booked]');
+  if (bk) {
+    const t = trip(), p = (t.plans || []).find(x => x.id === bk.dataset.planBooked); if (!p) return;
+    p.booked = !p.booked; render(true);
+    if (fb && t.code) {
+      const ref = fb.doc(fb.db, 'trips', t.code, 'plans', p.id);
+      if (canEditRoute(t)) fb.setDoc(ref, cleanPlanDoc(p)); else fb.updateDoc(ref, {booked: p.booked});
+    }
+    return;
+  }
+  const ed = e.target.closest('[data-edit-plan]');
+  if (ed) { openPlanSheet(ed.dataset.editPlan); return; }
+  const add = e.target.closest('[data-add-plan]');
+  if (add) openPlanSheet(null, Number(add.dataset.addPlan));
+});
+
+function renderRouteStopsView(t, totalKm, doneStops) {
   const el = $('view-route');
   const stops = [...(t.stops || [])].sort((a, b) => (a.day - b.day) || String(a.time || '99:99').localeCompare(String(b.time || '99:99')) || (a.created - b.created));
   const next = stops.find(x => !x.done);
@@ -3875,7 +4108,11 @@ function renderSummaryView(t, calc) {
 /* ---------- Tabs & Contextual FAB ---------- */
 function updateFab() {
   const fab = $('fab');
-  if (currentTab === 'route') {
+  if (currentTab === 'route' && routeSub === 'detail') {
+    fab.hidden = !canEditRoute(trip());
+    fab.textContent = L('+ Plan item');
+    fab.setAttribute('aria-label', L('Add a plan item'));
+  } else if (currentTab === 'route') {
     fab.hidden = false;
     fab.textContent = canEditRoute(trip()) ? L('+ Stop') : '🚧 ' + L('Unplanned stop');
     fab.setAttribute('aria-label', canEditRoute(trip()) ? L('Add a route leg') : L('Unplanned stop'));
@@ -3900,7 +4137,8 @@ function go(tab) {
 document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => go(b.dataset.tab)));
 
 $('fab').addEventListener('click', () => {
-  if (currentTab === 'route') openStopSheet();
+  if (currentTab === 'route' && routeSub === 'detail') openPlanSheet();
+  else if (currentTab === 'route') openStopSheet();
   else openExpense();
 });
 
@@ -6399,7 +6637,7 @@ document.addEventListener('submit', e => {
 });
 
 /* ---------- v7.13: App Settings tab, Dark mode, Fuel threshold, Full Backup & Force Update ---------- */
-const APP_VERSION = 'v7.20.0';
+const APP_VERSION = 'v7.21.0';
 const THEME_KEY = 'ride-ledger-theme';
 const PALETTE_KEY = 'ride-ledger-palette';
 const PALETTES = {

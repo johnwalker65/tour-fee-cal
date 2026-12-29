@@ -151,6 +151,23 @@ service cloud.firestore {
         && isValidTimestampNum(data.ts);
     }
 
+    // Strict schema validator for /trips/{tripId}/plans/{planId}: stays, food and tickets for each day.
+    function isValidPlan(data) {
+      return data.keys().hasAll(['day', 'title', 'kind', 'created'])
+        && data.keys().hasOnly(['day', 'time', 'kind', 'title', 'place', 'price', 'booked', 'who', 'link', 'note', 'created'])
+        && (data.day is int || data.day is float) && data.day >= 1 && data.day <= 60
+        && data.kind in ['stay', 'food', 'ticket', 'other']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && (!('time' in data) || (data.time is string && data.time.size() <= 16))
+        && (!('place' in data) || (data.place is string && data.place.size() <= 300))
+        && (!('price' in data) || ((data.price is int || data.price is float) && data.price >= 0 && data.price <= 10000000000))
+        && (!('booked' in data) || data.booked is bool)
+        && (!('who' in data) || (data.who is string && data.who.size() <= 40))
+        && (!('link' in data) || (data.link is string && data.link.size() <= 500))
+        && (!('note' in data) || (data.note is string && data.note.size() <= 300))
+        && isValidTimestampNum(data.created);
+    }
+
     // Append-only edit log for expenses: anyone in the trip can add an entry, nobody can change or remove one.
     function isValidHistory(data) {
       return data.keys().hasAll(['ts', 'act', 'title'])
@@ -460,6 +477,17 @@ service cloud.firestore {
           && validDocId(settlementId)
           && isValidSettlement(request.resource.data);
         allow delete: if validTripId(tripId);
+      }
+
+      match /plans/{planId} {
+        allow get, list: if validTripId(tripId);
+        allow create: if validTripId(tripId) && validDocId(planId) && canEditRoute(tripId) && isValidPlan(request.resource.data);
+        // Editors change the plan; any signed-in member can tick an item as booked.
+        allow update: if validTripId(tripId) && validDocId(planId)
+          && isValidPlan(request.resource.data)
+          && (canEditRoute(tripId)
+            || (signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['booked'])));
+        allow delete: if validTripId(tripId) && canEditRoute(tripId);
       }
 
       match /history/{histId} {
