@@ -3435,7 +3435,7 @@ function routeDetailHtml(t) {
       ...ds.map(x => ({t: x.time || '', type: 0, x, kind: 'stop'})),
       ...dp.map(x => ({t: x.time || '', type: 1, x, kind: 'plan'}))
     ].sort((a, b) => (a.t || '99:99').localeCompare(b.t || '99:99') || a.type - b.type || (a.x.created || 0) - (b.x.created || 0));
-    const mapLink = place => { const u = place ? mapsHref(place) : ''; return u ? `<a class="map-btn" href="${esc(u)}" target="_blank" rel="noopener">${ICONS.pin}</a>` : ''; };
+    const mapLink = place => { const u = place ? mapsHref(place) : ''; return u ? `<a class="map-btn" href="${esc(u)}" target="_blank" rel="noopener" aria-label="${esc(L('Open Google Maps'))}">${ICONS.pin}</a>` : ''; };
     const row = it => {
       if (it.kind === 'stop') {
         const s = it.x, k = STOP_KINDS.find(z => z.id === s.kind) || STOP_KINDS[0];
