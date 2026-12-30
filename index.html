@@ -1068,6 +1068,10 @@
     --forest:#C4B5FD; --accent:#FFB02E; --ok:#4ADE80; --danger:#F87171;
     --shadow:0 2px 10px rgba(0,0,0,.38); --shadow-sm:0 1px 4px rgba(0,0,0,.32);
   }
+  html[data-theme="dark"] .empty{background:var(--card);border-color:var(--line);color:var(--muted)}
+  html[data-theme="dark"] .cat-dot,html[data-theme="dark"] .time-tag,html[data-theme="dark"] .role-tag,html[data-theme="dark"] .assign-btn.taken{background:color-mix(in srgb,var(--brand) 20%,var(--card));color:var(--accent)}
+  html[data-theme="dark"] .unassigned-box{background:#33281A;border-color:rgba(245,158,11,.5);color:#F3EFFA}
+  html[data-theme="dark"] .sync-pill.pending{background:#33281A;color:#FCD34D}
   html[data-theme="dark"] .input{color:var(--ink);caret-color:var(--accent)}
   html[data-theme="dark"] .input::placeholder{color:#8A82A8}
   html[data-theme="dark"] .input:focus{background:#2E2950}
@@ -6640,7 +6644,7 @@ document.addEventListener('submit', e => {
 });
 
 /* ---------- v7.13: App Settings tab, Dark mode, Fuel threshold, Full Backup & Force Update ---------- */
-const APP_VERSION = 'v7.21.1';
+const APP_VERSION = 'v7.21.2';
 const THEME_KEY = 'ride-ledger-theme';
 const PALETTE_KEY = 'ride-ledger-palette';
 const PALETTES = {
