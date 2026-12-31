@@ -126,3 +126,8 @@ Cần Java 11+ (emulator Firestore; máy này đã cài Temurin 21, nhưng Java 
 - **Gói checklist** (`GEAR_PACKS`): nút "+ Gói đồ mẫu" mở `#packSheet` (đồ nghề, kiểm tra xe, đèo núi, đi mưa, cắm trại, giấy tờ), bỏ qua món đã có (so cả EN/VI).
 - **Nhắc kiểm tra xe**: `maintCheck()` hiện banner + thông báo 1 lần/ngày khi còn ≤3 ngày tới giờ xuất phát mà danh sách nhóm "bike" chưa xong (hoặc chưa có). Chỉ chạy khi app mở.
 - Deploy: `git pull` rồi `npx.cmd -y firebase-tools@latest deploy --only firestore:rules` (trước khi dùng ngoại tệ / "Đã trả", nếu không các khoản chi này sẽ bị server từ chối).
+
+## v7.28.0
+- **Tầm xăng theo xe**: Cài đặt → "Xe của mày: bình xăng và mức tiêu hao" (`ride-ledger-fuel-bike`, chỉ lưu trên máy). Có cả hai thì `getFuelWarnKm()` = bình/tiêu hao×100×0.85 (chừa 15%), thay cho mức km cố định. `fuelAnalysis(stops)` dùng chung cho danh sách điểm dừng và chế độ lái: `warn` = điểm đã quá xa lần đổ xăng gần nhất, `ahead` = điểm cuối cùng còn kịp đổ xăng trước một chặng xe không đi nổi ("Nên đổ xăng ở đây"). Chỉ xét chặng trong cùng một ngày.
+- **Ghi nhanh chi tiêu**: ô ở đầu tab Chi tiêu ("cơm trưa 200k An trả", "35 thb", "chia cho An, Bình", "từ quỹ"), nút 🎤 dùng Web Speech nếu trình duyệt có. `parseQuickExpense` chỉ điền sẵn vào form chi tiêu, người dùng vẫn phải bấm Lưu. Khớp tên thành viên theo chữ không dấu.
+- **Dự báo chi tiêu** (`spendForecast`): từ ngày xuất phát, trung bình/ngày (chỉ tính khoản chi từ ngày bắt đầu) × số ngày còn lại + đã chi. Hiện ở Tổng kết; vượt ngân sách >5% thì có thêm dòng cảnh báo đầu tab Chi tiêu. Cần có ngày bắt đầu và ≥2 ngày lộ trình.

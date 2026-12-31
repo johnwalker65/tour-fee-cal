@@ -960,6 +960,9 @@
   .wx-tag{display:none;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:#E8F1FB;color:#1F4E8C}
   .card-sum{cursor:pointer;list-style:none;min-height:44px;display:flex;align-items:center}
   .card-sum::-webkit-details-marker{display:none}
+  .fc-bad{background:#FDE8E8;color:#B42318;border-radius:12px;padding:10px 12px;font-weight:700;font-size:14px}
+  html[data-theme="dark"] .fc-bad{background:#3A1D24;color:#FCA5A5}
+  .qa-row{display:flex;gap:8px;align-items:center;margin-bottom:10px}
   .fx-sub{display:block;font-size:11px;font-weight:600;opacity:.7;text-align:right}
   .wx-tag.on{display:inline-flex}
   .wx-tag.wx-rain{background:#FDE8E8;color:#B42318}
@@ -1764,6 +1767,33 @@ var qrcode=(function(){var P=function(x,w){var g=236,l=17,n=x,s=O[w],t=null,r=0,
 const LANG_KEY = 'ride-ledger-lang';
 const DEFAULT_TRIP = 'Nomad Republic';
 const VI = {
+"Fill up here: next leg is {0} km": "Nên đổ xăng ở đây: chặng tới dài {0} km",
+"This leg is {0} km. Check your fuel first.": "Chặng này dài {0} km. Kiểm tra xăng trước khi đi.",
+"Your bike: tank and consumption": "Xe của mày: bình xăng và mức tiêu hao",
+"Tank (L), e.g. 5.5": "Bình xăng (lít), vd 5.5",
+"L/100 km, e.g. 2.2": "Lít/100 km, vd 2.2",
+"Tank size in liters": "Dung tích bình xăng (lít)",
+"Fuel use in liters per 100 km": "Mức tiêu hao lít trên 100 km",
+"Range about {0} km (15% kept in reserve). This replaces the km limit above and also warns before a leg you cannot cover.": "Tầm chạy khoảng {0} km (chừa 15% dự phòng). Thay cho mức km ở trên và còn cảnh báo trước chặng xe không đi nổi.",
+"Enter both to let the app work out your range. {0}": "Nhập cả hai để app tự tính tầm chạy. {0}",
+"From your fuel log: about {0} L/100 km.": "Theo nhật ký xăng: khoảng {0} L/100 km.",
+"Spend forecast": "Dự báo chi tiêu",
+"Day {0} of {1}. You spend about {2} a day so far, with {3} days to go.": "Ngày {0}/{1}. Trung bình đang chi khoảng {2} mỗi ngày, còn {3} ngày nữa.",
+"About {0} for the whole trip": "Dự kiến cả chuyến khoảng {0}",
+"{0} per rider": "{0} mỗi người",
+"Likely {0} over budget ({1}%). Cut back a little or raise the budget.": "Có thể vượt ngân sách {0} ({1}%). Cắt bớt một chút hoặc nâng ngân sách.",
+"On track: about {0} under budget.": "Đúng hướng: dưới ngân sách khoảng {0}.",
+"Close to budget: about {0} over.": "Sát ngân sách: vượt khoảng {0}.",
+"Set a budget in the Budget tab to compare.": "Đặt ngân sách ở tab Dự trù để so sánh.",
+"A rough estimate from your daily average so far.": "Ước tính thô theo mức chi trung bình mỗi ngày đến giờ.",
+"Forecast: about {0} over budget by the end of the trip.": "Dự báo: cuối chuyến có thể vượt ngân sách khoảng {0}.",
+"Quick add: lunch 200k An paid": "Ghi nhanh: cơm trưa 200k An trả",
+"Quick add an expense by typing or speaking": "Ghi nhanh khoản chi bằng gõ hoặc nói",
+"Speak": "Nói",
+"Fill in": "Điền",
+"Listening…": "Đang nghe…",
+"Could not hear you. Try typing instead.": "Không nghe rõ. Thử gõ thay.",
+"Could not find an amount. Try: lunch 200k An paid": "Không thấy số tiền. Thử: cơm trưa 200k An trả",
 "Tap <b>+ Checklist packs</b> above to load ready-made lists (biker basics, bike check, mountain, rain, camping, papers) and assign who carries what.": "Bấm <b>+ Gói đồ mẫu</b> ở trên để nạp danh sách có sẵn (đồ nghề, kiểm tra xe, đèo núi, đi mưa, cắm trại, giấy tờ) rồi phân ai mang gì.",
 "Checklist packs": "Gói đồ mẫu",
 "Tick the packs you want. Items already on your list are skipped.": "Chọn các gói muốn thêm. Món nào đã có trong danh sách sẽ được bỏ qua.",
@@ -3862,6 +3892,19 @@ document.addEventListener('click', e => {
   if (add) openPlanSheet(null, Number(add.dataset.addPlan));
 });
 
+/* Where fuel is needed: stops already too far from the last fuel stop (warn) and the last chance before a leg the tank cannot cover (ahead) */
+function fuelAnalysis(stops) {
+  const limit = getFuelWarnKm(), warn = {}, ahead = {};
+  if (!(limit > 0)) return {warn, ahead, limit};
+  let since = 0;
+  stops.forEach((s, i) => {
+    since += Number(s.km) || 0;
+    if (s.kind === 'fuel') since = 0; else if (since >= limit) warn[s.id] = Math.round(since);
+    const nx = stops[i + 1], leg = nx ? Number(nx.km) || 0 : 0;
+    if (nx && !warn[s.id] && (nx.day || 1) === (s.day || 1) && leg > 0 && since + leg >= limit) ahead[s.id] = Math.round(leg);
+  });
+  return {warn, ahead, limit};
+}
 function renderRouteStopsView(t, totalKm, doneStops) {
   const el = $('view-route');
   const stops = [...(t.stops || [])].sort((a, b) => (a.day - b.day) || String(a.time || '99:99').localeCompare(String(b.time || '99:99')) || (a.created - b.created));
@@ -3925,15 +3968,8 @@ function renderRouteStopsView(t, totalKm, doneStops) {
   }
 
   const byDay = {};
-  const fuelWarnMap = {};
-  const fuelLimit = getFuelWarnKm();
-  let kmSinceFuel = 0;
-  stops.forEach(s => {
-    kmSinceFuel += Number(s.km) || 0;
-    if (s.kind === 'fuel') kmSinceFuel = 0;
-    else if (fuelLimit > 0 && kmSinceFuel >= fuelLimit) fuelWarnMap[s.id] = Math.round(kmSinceFuel);
-    (byDay[s.day || 1] ||= []).push(s);
-  });
+  const fa = fuelAnalysis(stops), fuelWarnMap = fa.warn;
+  stops.forEach(s => { (byDay[s.day || 1] ||= []).push(s); });
   el.innerHTML = headHtml + Object.keys(byDay).sort((a, b) => a - b).map(day => {
     const list = byDay[day];
     const dayKm = list.reduce((sum, x) => sum + (Number(x.km) || 0), 0);
@@ -3952,6 +3988,7 @@ function renderRouteStopsView(t, totalKm, doneStops) {
               <span class="kind-tag">${esc(L(k.label))}</span>
               ${s.km ? `<span class="km-tag">+${Number(s.km)} km</span>` : ''}
               ${fWarn ? `<span class="fuel-warn">⛽ ${esc(L('{0} km since fuel', fWarn))}</span>` : ''}
+              ${fa.ahead[s.id] ? `<span class="fuel-warn">⛽ ${esc(L('Fill up here: next leg is {0} km', fa.ahead[s.id]))}</span>` : ''}
               ${wxTagHtml(t, s, +day)}
             </div>
             <div class="stop-title">${esc(s.title)}</div>
@@ -4266,7 +4303,12 @@ function renderExpensesView(t, calc) {
       <button role="tab" data-exp-sub="fund" aria-selected="${expSub === 'fund'}">${L('Group fund')}</button>
       <button role="tab" data-exp-sub="budget" aria-selected="${expSub === 'budget'}">${L('Budget')}</button>
     </div>`;
-  if (expSub === 'log') segHtml += soloBudgetHtml(t);
+  if (expSub === 'log') {
+    segHtml += soloBudgetHtml(t);
+    const fc = spendForecast(t, calc);
+    if (fc && fc.over) segHtml += `<div class="fc-bad" role="status" style="margin-bottom:10px">⚠ ${esc(L('Forecast: about {0} over budget by the end of the trip.', fmt(fc.diff)))}</div>`;
+    if (n) segHtml += quickAddHtml();
+  }
 
   if (expSub === 'log') {
     if (!t.expenses.length) {
@@ -4376,6 +4418,11 @@ function fuelStats(t) {
     return {id, name: nameOf(id, t), fills: list.length, km, liters, cost, l100: km > 0 ? liters / km * 100 : 0, perKm: km > 0 ? cost / km : 0};
   }).sort((a, b) => b.fills - a.fills);
 }
+function fuelAvgHint(t) {
+  const st = fuelStats(t).filter(x => x.km > 0); if (!st.length) return '';
+  const km = st.reduce((a, x) => a + x.km, 0), l = st.reduce((a, x) => a + x.liters, 0);
+  return km > 0 && l > 0 ? L('From your fuel log: about {0} L/100 km.', (l / km * 100).toFixed(1)) : '';
+}
 function fuelCardHtml(t) {
   const st = fuelStats(t);
   if (!st.length) return '';
@@ -4427,6 +4474,7 @@ function renderSummaryView(t, calc) {
       </div>
     </div>
 
+    ${forecastHtml(t, calc)}
     ${dayCardHtml(t)}
 
     ${n ? `<div class="card"><h2>${L('Balance per rider')}</h2>${crewOrder(t).map(m => {
@@ -4441,6 +4489,101 @@ function renderSummaryView(t, calc) {
         <span class="${d > 0.5 ? 'pos' : d < -0.5 ? 'neg' : 'muted'}">${d > 0.5 ? '+' + fmt(d) + ' ' + L('(gets back)') : d < -0.5 ? '-' + fmt(-d) + ' ' + L('(owes)') : L('even')}</span></div>
         <div class="person-sub"> ${L('Share {0} ({1})', fmt(b.share), detailParts.join(', '))}</div></div>`;
     }).join('')}</div>` :''}${fuelCardHtml(t)}`;
+}
+
+/* ---------- Quick add: "lunch 200k An paid" (typed or spoken) ---------- */
+let qaDraft = '';
+const qaFold = x => String(x || '').normalize('NFC').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').normalize('NFC');
+const reEsc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const QA_CATS = [
+  ['Xăng dầu', /\b(xang|do xang|petrol|fuel|gas|gasoline)\b/],
+  ['Nghỉ đêm', /\b(homestay|khach san|nha nghi|hotel|hostel|resort|phong|nghi dem|camp|leu|stay|room)\b/],
+  ['Sửa xe', /\b(sua|va xe|va lop|lop|nhot|ruot|garage|repair|tire|tyre|oil|phu tung|bao duong)\b/],
+  ['Cà phê / Trạm', /\b(cafe|ca phe|coffee|tra da|tea|nuoc mia|tram)\b/],
+  ['Ăn uống', /\b(com|pho|bun|an|lau|nhau|bia|banh|mi|food|lunch|dinner|breakfast|meal|eat|ruou|nuoc|bua)\b/],
+  ['Vé / Khác', /\b(ve|ticket|tham quan|phi|entrance|ship|grab)\b/]
+];
+function parseQuickExpense(raw, t) {
+  const text = String(raw || '').normalize('NFC').trim(); if (!text) return null;
+  const f = qaFold(text), cut = [];
+  let amount = 0, fxCur = '', fxAmt = 0, m;
+  const known = new Set([...(fxData ? Object.keys(fxData.rates) : []), ...FX_EXTRA, 'USD', 'EUR', 'THB']);
+  const cm = /(\d[\d.,]*)\s*(?:\$|([a-z]{3}))(?![a-z])/.exec(f);
+  const dollar = /\$\s*(\d[\d.,]*)/.exec(f);
+  if (cm && cm[2] && known.has(cm[2].toUpperCase())) { fxCur = cm[2].toUpperCase(); fxAmt = parseFx(cm[1]); cut.push([cm.index, cm.index + cm[0].length]); }
+  else if (dollar) { fxCur = 'USD'; fxAmt = parseFx(dollar[1]); cut.push([dollar.index, dollar.index + dollar[0].length]); }
+  else if ((m = /(\d+(?:[.,]\d+)?)\s*(k|nghin|ngan|tr|trieu|m|d|vnd)\b/.exec(f))) { amount = parseAmount(m[1] + m[2].replace('nghin', 'k').replace('ngan', 'k').replace('trieu', 'tr')); cut.push([m.index, m.index + m[0].length]); }
+  else if ((m = /\b(\d{1,3}(?:[.,]\d{3})+|\d{4,})\b/.exec(f))) { amount = parseAmount(m[1]); cut.push([m.index, m.index + m[0].length]); }
+  if (fxCur && !(fxAmt > 0)) return null;
+  if (!fxCur && !(amount > 0)) return null;
+  const members = t.members || [], isWord = (name, from = 0) => new RegExp('(^|[^a-z0-9])' + reEsc(qaFold(name)) + '(?![a-z0-9])').exec(f.slice(from));
+  let payer = '', split = null;
+  if (/\b(quy|fund)\b/.test(f)) { payer = FUND_ID; const q = /\b(tu quy|quy|from the fund|fund)\b/.exec(f); if (q) cut.push([q.index, q.index + q[0].length]); }
+  for (const mem of members) {
+    const nm = reEsc(qaFold(mem.name)); if (!nm.trim()) continue;
+    const a = new RegExp('(^|[^a-z0-9])(' + nm + ')\\s+(tra|ung|chi|paid|pays|pay|da tra|ung truoc)(?![a-z])').exec(f)
+      || new RegExp('(paid by|do|boi)\\s+(' + nm + ')(?![a-z0-9])').exec(f);
+    if (a) { if (!payer) payer = mem.id; cut.push([a.index + (a[1] && a[1].length <= 1 && !/paid|do|boi/.test(a[1]) ? a[1].length : 0), a.index + a[0].length]); break; }
+  }
+  const sp = /\b(chia cho|chia deu cho|chia|split with|split between|split)\b/.exec(f);
+  if (sp) {
+    const tail = f.slice(sp.index + sp[0].length);
+    if (/\b(ca doan|ca nhom|moi nguoi|tat ca|everyone|all)\b/.test(tail)) split = members.map(x => x.id);
+    else { const ids = members.filter(x => qaFold(x.name).trim() && new RegExp('(^|[^a-z0-9])' + reEsc(qaFold(x.name)) + '(?![a-z0-9])').test(tail)).map(x => x.id); if (ids.length) split = ids; }
+    cut.push([sp.index, f.length]);
+  }
+  let cat = 'Vé / Khác'; for (const [c, re] of QA_CATS) if (re.test(f)) { cat = c; break; }
+  const merged = cut.sort((a, b) => b[0] - a[0]); let desc = text;
+  merged.forEach(([a, b]) => { desc = desc.slice(0, a) + ' ' + desc.slice(b); });
+  desc = desc.replace(/[,;:\-–]+\s*$/g, '').replace(/\s+/g, ' ').replace(/^[\s,;:\-–]+|[\s,;:\-–]+$/g, '');
+  if (desc) desc = desc[0].toUpperCase() + desc.slice(1);
+  return {amount, fxCur, fxAmt, desc: desc || catLabel(cat), cat, payer, split};
+}
+const quickAddHtml = () => `<form class="qa-row" id="qaForm"><input class="input grow" id="qaText" maxlength="160" autocomplete="off" value="${esc(qaDraft)}" placeholder="${esc(L('Quick add: lunch 200k An paid'))}" aria-label="${esc(L('Quick add an expense by typing or speaking'))}">
+  ${SpeechRec() ? `<button type="button" class="icon-btn" id="qaMic" aria-label="${esc(L('Speak'))}">🎤</button>` : ''}<button class="btn sm" type="submit">${esc(L('Fill in'))}</button></form>`;
+const SpeechRec = () => window.SpeechRecognition || window.webkitSpeechRecognition;
+function runQuickAdd(text) {
+  const t = trip(), r = parseQuickExpense(text, t);
+  if (!r) { toast('Could not find an amount. Try: lunch 200k An paid'); return; }
+  qaDraft = ''; const inp = $('qaText'); if (inp) inp.value = '';
+  openExpense(null, {amount: r.amount, desc: r.desc, cat: r.cat, date: today(), payer: r.payer, split: r.split, fxCur: r.fxCur, fxAmt: r.fxAmt});
+}
+document.addEventListener('submit', e => { if (e.target.id === 'qaForm') { e.preventDefault(); runQuickAdd($('qaText').value); } });
+document.addEventListener('input', e => { if (e.target.id === 'qaText') qaDraft = e.target.value; });
+document.addEventListener('click', e => {
+  if (!e.target.closest('#qaMic')) return;
+  const SR = SpeechRec(); if (!SR) return;
+  const rec = new SR(); rec.lang = lang === 'vi' ? 'vi-VN' : 'en-US'; rec.interimResults = false; rec.maxAlternatives = 1;
+  const btn = $('qaMic'); btn.setAttribute('aria-pressed', 'true'); toast('Listening…');
+  rec.onresult = ev => { const tx = ev.results[0][0].transcript; qaDraft = tx; if ($('qaText')) $('qaText').value = tx; runQuickAdd(tx); };
+  rec.onerror = () => toast('Could not hear you. Try typing instead.');
+  rec.onend = () => btn.removeAttribute('aria-pressed');
+  try { rec.start(); } catch {}
+});
+
+/* ---------- Spend forecast ---------- */
+function tripDayCount(t) {
+  return Math.max(0, ...(t.stops || []).map(x => Number(x.day) || 1), ...(t.plans || []).map(x => Number(x.day) || 1), ...(t.days || []).map(x => Number(x.day) || 0));
+}
+function spendForecast(t, calc) {
+  if (!t.startDate || !(calc.total > 0)) return null;
+  const nDays = tripDayCount(t); if (nDays < 2) return null;
+  const elapsed = Math.round((new Date(today() + 'T00:00:00') - new Date(t.startDate + 'T00:00:00')) / 864e5) + 1;
+  if (elapsed < 1 || elapsed >= nDays) return null;
+  const onTrip = t.expenses.filter(e => !e.settle && String(e.date || '').slice(0, 10) >= t.startDate).reduce((a, e) => a + e.amount, 0);
+  if (!(onTrip > 0)) return null;
+  const perDay = onTrip / elapsed, left = nDays - elapsed, proj = calc.total + perDay * left, budget = calc.budgetTotal || 0;
+  return {nDays, elapsed, left, perDay, proj, budget, diff: budget ? proj - budget : 0, over: budget > 0 && proj > budget * 1.05};
+}
+function forecastHtml(t, calc) {
+  const f = spendForecast(t, calc); if (!f) return '';
+  const n = t.members.length;
+  return `<div class="card"><h2>${esc(L('Spend forecast'))}</h2>
+    <div class="muted">${esc(L('Day {0} of {1}. You spend about {2} a day so far, with {3} days to go.', f.elapsed, f.nDays, fmt(f.perDay), f.left))}</div>
+    <div class="fuel-big" style="margin:6px 0">${esc(L('About {0} for the whole trip', fmt(f.proj)))}${n > 1 ? ` <small class="muted">(${esc(L('{0} per rider', fmt(f.proj / n)))})</small>` : ''}</div>
+    ${f.budget > 0 ? (f.over ? `<div class="fc-bad" role="status">⚠ ${esc(L('Likely {0} over budget ({1}%). Cut back a little or raise the budget.', fmt(f.diff), Math.round(f.diff / f.budget * 100)))}</div>`
+      : `<div class="ok">${esc(f.diff <= 0 ? L('On track: about {0} under budget.', fmt(-f.diff)) : L('Close to budget: about {0} over.', fmt(f.diff)))}</div>`) : `<div class="hint">${esc(L('Set a budget in the Budget tab to compare.'))}</div>`}
+    <div class="hint" style="margin-top:6px">${esc(L('A rough estimate from your daily average so far.'))}</div></div>`;
 }
 
 /* ---------- Optional per-day settle up ---------- */
@@ -5297,15 +5440,16 @@ function openExpense(id, pre = null) {
   const lastPayer = localStorage.getItem(KEY + ':lastPayer');
   const defaultPayer = (lastPayer === FUND_ID || t.members.some(m => m.id === lastPayer)) ? lastPayer : (calc.fundCollected > 0 ? FUND_ID : t.members[0].id);
   const solo = soloOn();
-  const payer = e ? e.payer : solo ? t.members[0].id : defaultPayer;
-  const split = new Set(e ? e.split : solo ? [t.members[0].id] : t.members.map(m => m.id));
+  const preP = pre && pre.payer && (pre.payer === FUND_ID || t.members.some(m => m.id === pre.payer)) ? pre.payer : '';
+  const payer = e ? e.payer : solo ? t.members[0].id : preP || defaultPayer;
+  const split = new Set(e ? e.split : solo ? [t.members[0].id] : pre && pre.split ? pre.split : t.members.map(m => m.id));
   $('expSheetTitle').textContent = e ? L('Edit expense') : L('Log an expense');
   $('expSave').textContent = e ? L('Save changes') : L('Save expense');
   $('expDelete').hidden = !e || !canDeleteExpense(e, t);
   const lastFx = !e && !pre ? [...t.expenses].sort((a, b) => (b.ts || 0) - (a.ts || 0))[0] : null;
-  const fxc = e ? e.fxCur || '' : lastFx && lastFx.fxCur ? lastFx.fxCur : '';
+  const fxc = e ? e.fxCur || '' : pre && pre.fxCur ? pre.fxCur : lastFx && lastFx.fxCur ? lastFx.fxCur : '';
   fillCurSelect(fxc);
-  $('expAmount').value = e ? (e.fxCur ? String(e.fxAmt) : numLoc(e.amount)) : pre ? numLoc(pre.amount) : '';
+  $('expAmount').value = e ? (e.fxCur ? String(e.fxAmt) : numLoc(e.amount)) : pre ? (pre.fxCur ? String(pre.fxAmt) : numLoc(pre.amount)) : '';
   $('expRate').value = e && e.fxCur ? String(e.fxRate) : '';
   $('fxBox').open = !!fxc;
   syncFxUi(!e);
@@ -6872,14 +7016,12 @@ function renderDrive() {
   const day = next ? (next.day || 1) : (stops.length ? (stops[stops.length - 1].day || 1) : 1);
   const leftKm = stops.filter(x => !x.done && (x.day || 1) === day).reduce((a, x) => a + (Number(x.km) || 0), 0);
   const upcoming = stops.filter(x => !x.done && x !== next).slice(0, 3);
-  let warn = 0;
+  let warn = 0, aheadKm = 0;
   if (next) {
-    const limit = getFuelWarnKm(); let since = 0;
-    for (const x of stops) {
-      since += Number(x.km) || 0;
-      if (x.kind === 'fuel') since = 0;
-      if (x === next) { if (x.kind !== 'fuel' && limit > 0 && since >= limit) warn = Math.round(since); break; }
-    }
+    const fa = fuelAnalysis(stops);
+    if (next.kind !== 'fuel' && fa.warn[next.id]) warn = fa.warn[next.id];
+    const idx = stops.indexOf(next), prev = idx > 0 ? stops[idx - 1] : null;
+    if (prev && fa.ahead[prev.id] && next.kind !== 'fuel') aheadKm = fa.ahead[prev.id];
   }
   const url = next ? mapsHref(next.place) : '';
   const kind = next ? (STOP_KINDS.find(x => x.id === next.kind) || STOP_KINDS[0]) : null;
@@ -6897,6 +7039,7 @@ function renderDrive() {
       <div class="drive-meta">${[next.time, next.km ? '+' + Number(next.km) + ' km' : '', next.place && !/^https?:/i.test(next.place) ? next.place : ''].filter(Boolean).map(esc).join(' · ')}</div>
       ${next.note ? `<div class="drive-note">${esc(next.note)}</div>` : ''}
       ${warn ? `<div class="drive-warn">⛽ ${esc(L('{0} km since fuel', warn))}</div>` : ''}
+      ${aheadKm && !warn ? `<div class="drive-warn">⛽ ${esc(L('This leg is {0} km. Check your fuel first.', aheadKm))}</div>` : ''}
       ${url ? `<a class="drive-btn drive-go" href="${esc(url)}" target="_blank" rel="noopener">📍 ${esc(L('Navigate'))}</a>` : ''}
       <button type="button" class="drive-btn drive-done" data-drive="done">✓ ${esc(L('Arrived, mark done'))}</button>
       <div class="drive-left">${esc(L('Left today: {0} km', numLoc(leftKm)))}</div>
@@ -7649,7 +7792,7 @@ document.addEventListener('submit', e => {
 });
 
 /* ---------- v7.13: App Settings tab, Dark mode, Fuel threshold, Full Backup & Force Update ---------- */
-const APP_VERSION = 'v7.27.0';
+const APP_VERSION = 'v7.28.0';
 const THEME_KEY = 'ride-ledger-theme';
 const PALETTE_KEY = 'ride-ledger-palette';
 const PALETTES = {
@@ -7673,7 +7816,15 @@ function getThemePref() {
   return m;
 }
 function getSeasonPref() { try { return localStorage.getItem(SEASON_PREF_KEY) === 'off' ? 'off' : 'auto'; } catch { return 'auto'; } }
+const FUEL_BIKE_KEY = 'ride-ledger-fuel-bike', FUEL_RESERVE = 0.85;
+function getFuelBikeRaw() { try { const o = JSON.parse(localStorage.getItem(FUEL_BIKE_KEY)) || {}; return {tank: String(o.tank || ''), lp: String(o.lp || '')}; } catch { return {tank: '', lp: ''}; } }
+function getFuelBike() {
+  const o = getFuelBikeRaw(), tank = parseFloat(o.tank.replace(',', '.')), lp = parseFloat(o.lp.replace(',', '.'));
+  return tank > 0 && tank <= 100 && lp > 0 && lp <= 30 ? {tank, lp} : null;
+}
+const fuelRangeKm = b => b ? Math.floor(b.tank / b.lp * 100 * FUEL_RESERVE) : 0;
 function getFuelWarnKm() {
+  const bike = getFuelBike(); if (bike) return fuelRangeKm(bike);
   try {
     const raw = localStorage.getItem(FUEL_KM_KEY);
     if (raw === null) return 180;
@@ -7698,7 +7849,7 @@ function renderSettingsView(t) {
   const el = $('view-settings');
   if (!el) return;
   let meName = ''; try { meName = localStorage.getItem(ME_KEY) || ''; } catch {}
-  const fuelKm = getFuelWarnKm();
+  const fuelBike = getFuelBike(), fuelKm = Number((() => { try { const r = localStorage.getItem(FUEL_KM_KEY); return r === null ? 180 : r; } catch { return 180; } })());
   const theme = getThemeMode(), palCur = getPalette();
   const sPref = getSeasonPref();
   const realTrips = (state.trips || []).filter(x => !isBlankTrip(x)).length;
@@ -7736,6 +7887,12 @@ function renderSettingsView(t) {
         <span class="field-label">${esc(L('Fuel range alert'))}</span>
         <div class="pills">${FUEL_OPTS.map(km => `<label class="pill"><input type="radio" name="setFuelKm" value="${km}" ${fuelKm === km ? 'checked' : ''}><span>${km ? km + ' km' : esc(L('Off'))}</span></label>`).join('')}</div>
         <div class="hint" style="margin-top:6px">${esc(L('Warn on route legs longer than this without a fuel stop.'))}</div>
+        <span class="field-label" style="margin-top:12px;display:block">${esc(L('Your bike: tank and consumption'))}</span>
+        <div class="row" style="gap:8px">
+          <input class="input grow" id="setTank" inputmode="decimal" placeholder="${esc(L('Tank (L), e.g. 5.5'))}" value="${esc(getFuelBikeRaw().tank)}" aria-label="${esc(L('Tank size in liters'))}" autocomplete="off">
+          <input class="input grow" id="setLp" inputmode="decimal" placeholder="${esc(L('L/100 km, e.g. 2.2'))}" value="${esc(getFuelBikeRaw().lp)}" aria-label="${esc(L('Fuel use in liters per 100 km'))}" autocomplete="off">
+        </div>
+        <div class="hint" style="margin-top:6px" id="fuelRangeHint">${esc(fuelBike ? L('Range about {0} km (15% kept in reserve). This replaces the km limit above and also warns before a leg you cannot cover.', fuelRangeKm(fuelBike)) : L('Enter both to let the app work out your range. {0}', fuelAvgHint(t)))}</div>
       </div>
     </div>
 
@@ -7827,6 +7984,14 @@ document.addEventListener('change', e => {
   if (e.target.name === 'setRemindMin') {
     try { localStorage.setItem(REMIND_KEY, String(Number(e.target.value))); } catch {}
     syncServerReminders();
+    return;
+  }
+  if (e.target.id === 'setTank' || e.target.id === 'setLp') {
+        try { if ($('setTank').value.trim() || $('setLp').value.trim()) localStorage.setItem(FUEL_BIKE_KEY, JSON.stringify({tank: $('setTank').value.trim(), lp: $('setLp').value.trim()})); else localStorage.removeItem(FUEL_BIKE_KEY); } catch {}
+    const fb2 = getFuelBike(), h = $('fuelRangeHint');
+    if (h) h.textContent = fb2 ? L('Range about {0} km (15% kept in reserve). This replaces the km limit above and also warns before a leg you cannot cover.', fuelRangeKm(fb2)) : L('Enter both to let the app work out your range. {0}', fuelAvgHint(trip()));
+    // Redraw other screens only once the user has left both fields (a redraw would steal focus mid-typing)
+    setTimeout(() => { if (!['setTank', 'setLp'].includes(document.activeElement && document.activeElement.id)) render(true); }, 300);
     return;
   }
   if (e.target.name === 'setFuelKm') {
