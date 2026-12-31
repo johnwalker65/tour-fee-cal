@@ -317,6 +317,20 @@
     text-align:center;padding:34px 18px;color:var(--muted);
     background:rgba(255,255,255,.7);border:2px dashed #DCCFB4;border-radius:var(--r);
   }
+  html[data-solo="1"] nav.tabs button[data-tab="members"],html[data-solo="1"] #fPayer,html[data-solo="1"] #fSplit,html[data-solo="1"] #shareBox{display:none}
+  .solo-bud{padding:14px 16px}
+  .solo-bud .sb-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:var(--muted);font-size:14px}
+  .solo-bud .sb-top strong{color:var(--ink);font-family:"Barlow Condensed",sans-serif;font-size:24px}
+  .solo-bud .sb-top small{font-size:14px;color:var(--muted);font-weight:600}
+  .solo-bud .sb-bar{height:10px;border-radius:99px;background:var(--line2);overflow:hidden;margin:8px 0}
+  .solo-bud .sb-bar i{display:block;height:100%;border-radius:99px;background:var(--ok,#16A34A)}
+  .solo-bud.warn .sb-bar i{background:#F59E0B}
+  .solo-bud.over .sb-bar i{background:var(--danger,#DC2626)}
+  .solo-bud.over .sb-sub{color:var(--danger,#DC2626);font-weight:700}
+  .solo-bud .sb-sub{font-size:13px;color:var(--muted)}
+  .ci-contact{padding:10px 12px;border-radius:12px;background:var(--soft);margin-bottom:10px;font-size:14px}
+  .ci-active{padding:12px 14px;border-radius:12px;background:var(--soft);margin-bottom:10px;font-weight:700}
+  .ci-active small{display:block;font-weight:500;color:var(--muted)}
   .empty svg{width:46px;height:46px;color:var(--brand);margin-bottom:8px}
   .empty strong{display:block;color:var(--ink);font-family:"Barlow Condensed",sans-serif;font-size:22px;margin-bottom:6px}
   .empty .actions-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
@@ -1237,11 +1251,11 @@
         <span class="field-label">Category</span>
         <div class="pills" id="catPills" role="radiogroup" aria-label="Expense category"></div>
       </div>
-      <div class="field">
+      <div class="field" id="fPayer">
         <span class="field-label">Paid from</span>
         <div class="pills" id="payerPills" role="radiogroup" aria-label="Who paid"></div>
       </div>
-      <div class="field">
+      <div class="field" id="fSplit">
         <span class="field-label">Split between <button type="button" class="link-btn" id="toggleAll">Select / clear all</button></span>
         <div class="pills" id="splitPills" aria-label="Split between"></div>
       </div>
@@ -1604,6 +1618,16 @@
   <div class="sheet-body" id="installBody"></div>
 </dialog>
 
+<!-- Safety check-in sheet -->
+<dialog class="sheet" id="ciSheet" aria-labelledby="ciSheetTitle">
+  <div class="sheet-head">
+    <h2 id="ciSheetTitle">Safety check-in</h2>
+    <button type="button" class="icon-btn" data-close aria-label="Close">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="sheet-body" id="ciBody"></div>
+</dialog>
+
 <!-- Road SOS sheet -->
 <dialog class="sheet" id="sosSheet" aria-labelledby="sosSheetTitle">
   <div class="sheet-head">
@@ -1630,6 +1654,55 @@ var qrcode=(function(){var P=function(x,w){var g=236,l=17,n=x,s=O[w],t=null,r=0,
 const LANG_KEY = 'ride-ledger-lang';
 const DEFAULT_TRIP = 'Nomad Republic';
 const VI = {
+"Paid by me": "Tôi tự chi",
+"Solo trip": "Đi một mình",
+"Solo mode": "Chế độ đi một mình",
+"Hides the crew tab and the split options. Everything you spend counts as yours.": "Ẩn tab Đội xe và phần chia tiền. Mọi khoản chi đều tính của bạn.",
+"On": "Bật",
+"Me": "Tôi",
+"Saved": "Đã lưu",
+"Daily budget (0 = off)": "Ngân sách mỗi ngày (0 = tắt)",
+"Emergency contact & medical card": "Liên hệ khẩn cấp & thẻ y tế",
+"Saved on this device only. It is added to SOS texts sent to your emergency contact, never to the crew.": "Chỉ lưu trên máy này. Thông tin được gắn vào SMS SOS gửi người thân, không gửi cho đoàn.",
+"Contact name": "Tên người liên hệ",
+"Contact phone": "Số điện thoại",
+"Blood type": "Nhóm máu",
+"Allergies": "Dị ứng",
+"Conditions / medication": "Bệnh nền / thuốc đang dùng",
+"Insurance": "Bảo hiểm",
+"Provider and policy number": "Hãng và số hợp đồng",
+"Other notes": "Ghi chú khác",
+"{0} left today": "Hôm nay còn {0}",
+"Over budget by {0}": "Vượt ngân sách {0}",
+"Avg {0}/day": "TB {0}/ngày",
+"Over today's budget by {0}": "Vượt ngân sách hôm nay {0}",
+"{0} left of today's budget": "Ngân sách hôm nay còn {0}",
+"Safety check-in": "Báo bình an",
+"Check-in on": "Báo bình an: đang bật",
+"Set a timer. If you do not tap \"I am OK\" in time, the app opens a ready SMS to your emergency contact with your location. It only works while the app is open.": "Hẹn giờ báo bình an. Nếu quá giờ mà bạn chưa bấm \"Tôi ổn\", app sẽ mở sẵn SMS gửi người thân kèm vị trí. Chỉ hoạt động khi app đang mở.",
+"No emergency contact yet.": "Chưa có liên hệ khẩn cấp.",
+"Add one in Settings": "Thêm trong Cài đặt",
+"Check in within {0} min": "Báo bình an trong {0} phút",
+"Check-in overdue": "Quá giờ báo bình an",
+"Due at {0}": "Hẹn lúc {0}",
+"I am OK, check in again in {0} min": "Tôi ổn, hẹn tiếp {0} phút",
+"Cancel check-in": "Huỷ hẹn giờ",
+"Check in every": "Báo bình an mỗi",
+"min": "phút",
+"Start check-in timer": "Bắt đầu hẹn giờ",
+"Text \"I am OK\" with my location now": "Nhắn \"Tôi ổn\" kèm vị trí ngay",
+"I am OK": "Tôi ổn",
+"SMS {0}": "SMS {0}",
+"Check-in set: {0} min": "Đã hẹn báo bình an: {0} phút",
+"🛡️ Check-in overdue": "🛡️ Quá giờ báo bình an",
+"Tap to confirm you are OK": "Mở app để xác nhận bạn ổn",
+"I am OK.": "Tôi vẫn ổn.",
+"I missed my safety check-in{0}. Please try to reach me.": "Tôi đã lỡ giờ báo bình an{0}. Hãy thử liên lạc với tôi.",
+"Add an emergency contact in Settings first": "Hãy thêm liên hệ khẩn cấp trong Cài đặt trước",
+"emergency contact": "liên hệ khẩn cấp",
+"medical card": "thẻ y tế",
+"Medical card": "Thẻ y tế",
+"Add an emergency contact in Settings to send SOS by SMS.": "Thêm liên hệ khẩn cấp trong Cài đặt để gửi SOS qua SMS.",
 "Add photo": "Thêm ảnh",
 "Profile photo": "Ảnh đại diện",
 "Go to main screen": "Vào màn hình chính",
@@ -3361,6 +3434,7 @@ function render(fromSnapshot = false) {
   const blank = isBlankTrip(t);
   document.body.classList.toggle('welcome', blank);
   if (blank) { $('welcomeLang').innerHTML = lang === 'vi' ? 'EN / <b>VI</b>' : '<b>EN</b> / VI'; return; }
+  if (soloOn()) ensureSoloMember(t);
   const calc = compute(t);
   const {bal, total, cats, fundCollected, fundSpent, fundRemaining, treasId, budgetTotal, budgetCats} = calc;
   const n = t.members.length;
@@ -3577,6 +3651,7 @@ function renderRouteStopsView(t, totalKm, doneStops) {
         ${t.code ? '' : `<button class="btn sm ghost" id="openSyncBtn">🔗 ${L('Create trip code')}</button>`}
         <button class="btn sm ghost" id="adhocStopBtn">🚧 ${L('Unplanned stop')}</button>
         <button class="btn sm sos-btn" id="sosOpenBtn">🆘 SOS</button>
+        <button class="btn sm ghost" id="ciOpenBtn">🛡️ ${getSolo().ci ? L('Check-in on') : L('Safety check-in')}</button>
         ${pushControlHtml(t)}
         ${t.startDate && (t.days || []).some(d => d.start) ? `<button class="btn sm ghost" id="addCalBtn">📅 ${L('Add departures to calendar')}</button>` : ''}
         ${canEditRoute(t) && stops.length ? `<button class="btn sm ghost" id="clearRouteBtn" style="color:var(--danger);border-color:transparent;background:none;margin-left:auto">🗑️ ${L('Clear route')}</button>` : ''}
@@ -3907,7 +3982,7 @@ function expListHtml(t, n) {
       return `<button class="item" data-edit="${esc(e.id)}">
         <span class="cat-dot" aria-hidden="true">${catSvg(e.cat)}</span>
         <span class="item-main"><span class="item-title">${esc(e.desc)}</span>
-        <span class="item-sub">${isFund ? L('Paid from group fund') : esc(L('{0} paid', nameOf(e.payer, t)))}, ${all ? L('split with everyone') : L('split {0} people', e.split.length)}${Array.isArray(e.weights) ? ' · ' + L('uneven shares') : ''}${isImgData(e.photo) ? ' 📎' : ''}</span></span>
+        <span class="item-sub">${soloOn() && n === 1 ? esc(L('Paid by me')) : `${isFund ? L('Paid from group fund') : esc(L('{0} paid', nameOf(e.payer, t)))}, ${all ? L('split with everyone') : L('split {0} people', e.split.length)}`}${Array.isArray(e.weights) ? ' · ' + L('uneven shares') : ''}${isImgData(e.photo) ? ' 📎' : ''}</span></span>
         <span class="item-amt">${fmt(e.amount)}</span></button>`;
     }).join('')}</div>`;
   }).join('');
@@ -3932,12 +4007,13 @@ function renderExpensesView(t, calc) {
   const {total, fundCollected, fundSpent, fundRemaining, treasId, budgetTotal} = calc;
   const n = t.members.length;
 
-  const segHtml = `
+  let segHtml = `
     <div class="seg" role="tablist">
       <button role="tab" data-exp-sub="log" aria-selected="${expSub === 'log'}">${esc(L('Spent ({0})', t.expenses.length))}</button>
       <button role="tab" data-exp-sub="fund" aria-selected="${expSub === 'fund'}">${L('Group fund')}</button>
       <button role="tab" data-exp-sub="budget" aria-selected="${expSub === 'budget'}">${L('Budget')}</button>
     </div>`;
+  if (expSub === 'log') segHtml += soloBudgetHtml(t);
 
   if (expSub === 'log') {
     if (!t.expenses.length) {
@@ -4843,6 +4919,7 @@ let editingId = null;
 let expWeights = {};
 function openExpense(id) {
   const t = trip();
+  if (soloOn()) ensureSoloMember(t);
   if (!t.members.length) { toast('Add your crew first'); go('members'); $('memberName').focus(); return; }
   const e = id ? t.expenses.find(x => x.id === id) : null;
   editingId = e ? e.id : null;
@@ -4850,8 +4927,9 @@ function openExpense(id) {
   const calc = compute(t);
   const lastPayer = localStorage.getItem(KEY + ':lastPayer');
   const defaultPayer = (lastPayer === FUND_ID || t.members.some(m => m.id === lastPayer)) ? lastPayer : (calc.fundCollected > 0 ? FUND_ID : t.members[0].id);
-  const payer = e ? e.payer : defaultPayer;
-  const split = new Set(e ? e.split : t.members.map(m => m.id));
+  const solo = soloOn();
+  const payer = e ? e.payer : solo ? t.members[0].id : defaultPayer;
+  const split = new Set(e ? e.split : solo ? [t.members[0].id] : t.members.map(m => m.id));
   $('expSheetTitle').textContent = e ? L('Edit expense') : L('Log an expense');
   $('expSave').textContent = e ? L('Save changes') : L('Save expense');
   $('expDelete').hidden = !e || !canDeleteExpense(e, t);
@@ -4949,7 +5027,7 @@ $('expForm').addEventListener('submit', ev => {
     if (histBefore) { const note = expenseDiffNote(histBefore, expObj, t) || ((histBefore.liters !== expObj.liters || histBefore.odo !== expObj.odo || histBefore.fuelFor !== expObj.fuelFor || histBefore.photo !== expObj.photo) ? L('Fuel details (optional)') : ''); if (note) logHistory(t, 'edit', expObj, note); }
     else logHistory(t, 'add', expObj, '');
   }
-  $('expSheet').close(); render(true); toast(editingId ? 'Changes saved' : 'Expense saved');
+  $('expSheet').close(); render(true); toast(editingId ? 'Changes saved' : 'Expense saved'); soloBudgetCheck(t, date);
   if (fb && t.code && expObj) fb.setDoc(fb.doc(fb.db, 'trips', t.code, 'expenses', expObj.id), cleanExpenseDoc(expObj));
   if (!editingId && t.code && expObj) sendPush(t.code, 'exp-' + expObj.id, () => ({
     title: L('💸 New expense: {0}', fmt(expObj.amount)),
@@ -6381,6 +6459,181 @@ function exportIcs() {
 }
 document.addEventListener('click', e => { if (e.target.closest('#addCalBtn, #setAddCalBtn')) exportIcs(); });
 
+/* ---------- Solo trip tools. Stored ONLY on this device (never synced): solo mode, daily budget, emergency card, safety check-in ---------- */
+const SOLO_KEY = 'ride-ledger-solo';
+const CI_MINS = [30, 60, 120, 180, 240];
+const BLOOD_TYPES = ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+function getSolo() {
+  try {
+    const o = JSON.parse(localStorage.getItem(SOLO_KEY) || '{}') || {};
+    const ci = o.ci && Number(o.ci.due) ? {due: Number(o.ci.due), mins: Number(o.ci.mins) || 60, warned: !!o.ci.warned} : null;
+    return {on: !!o.on, budget: Math.max(0, Number(o.budget) || 0), ec: o.ec && typeof o.ec === 'object' ? o.ec : {}, ci};
+  } catch { return {on: false, budget: 0, ec: {}, ci: null}; }
+}
+function setSolo(patch) { const s = Object.assign(getSolo(), patch); try { localStorage.setItem(SOLO_KEY, JSON.stringify(s)); } catch {} return s; }
+const soloOn = () => getSolo().on;
+function applySolo() { if (soloOn()) document.documentElement.dataset.solo = '1'; else delete document.documentElement.dataset.solo; }
+function ensureSoloMember(t) {
+  if (!t || t.members.length) return;
+  let me = ''; try { me = localStorage.getItem(ME_KEY) || ''; } catch {}
+  const m = {id: uid(), name: (me || L('Me')).slice(0, 60), created: Date.now(), role: '', bike: '', phone: '', fundPaid: 0, pillionOf: '', ...(myUid() ? {by: myUid()} : {})};
+  t.members.push(m);
+  if (fb && t.code) fb.setDoc(fb.doc(fb.db, 'trips', t.code, 'members', m.id), cleanMemberDoc(m));
+}
+function ecClean(ec) {
+  const g = k => String(ec[k] || '').trim().slice(0, 120);
+  return {name: g('name'), phone: g('phone').replace(/[^\d+ ]/g, '').slice(0, 20), blood: BLOOD_TYPES.includes(ec.blood) ? ec.blood : '', allergy: g('allergy'), meds: g('meds'), insurance: g('insurance'), note: g('note')};
+}
+const ecPhone = ec => String(ec.phone || '').replace(/[^\d+]/g, '');
+function medLines(ec) {
+  return [ec.blood && `${L('Blood type')}: ${ec.blood}`, ec.allergy && `${L('Allergies')}: ${ec.allergy}`, ec.meds && `${L('Conditions / medication')}: ${ec.meds}`, ec.insurance && `${L('Insurance')}: ${ec.insurance}`, ec.note && ec.note].filter(Boolean);
+}
+
+/* Daily budget card on the Expenses tab */
+function soloBudgetHtml(t) {
+  const b = getSolo().budget; if (!b) return '';
+  const day = today(), dayOf = e => String(e.date || '').slice(0, 10);
+  const spent = t.expenses.filter(e => dayOf(e) === day).reduce((a, e) => a + (Number(e.amount) || 0), 0);
+  const days = new Set(t.expenses.map(dayOf).filter(Boolean));
+  const avg = days.size ? t.expenses.reduce((a, e) => a + (Number(e.amount) || 0), 0) / days.size : 0;
+  const left = b - spent, st = spent > b ? 'over' : spent >= b * 0.8 ? 'warn' : 'ok';
+  return `<div class="card solo-bud ${st}">
+    <div class="sb-top"><span>${esc(L('Today'))}</span><strong>${esc(fmt(spent))} <small>/ ${esc(fmt(b))}</small></strong></div>
+    <div class="sb-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, Math.round(spent / b * 100))}"><i style="width:${Math.min(100, spent / b * 100)}%"></i></div>
+    <div class="sb-sub">${left >= 0 ? esc(L('{0} left today', fmt(left))) : esc(L('Over budget by {0}', fmt(-left)))}${avg ? ` · ${esc(L('Avg {0}/day', fmt(Math.round(avg))))}` : ''}</div>
+  </div>`;
+}
+function soloBudgetCheck(t, date) {
+  const b = getSolo().budget; if (!b || String(date || '').slice(0, 10) !== today()) return;
+  const spent = t.expenses.filter(e => String(e.date || '').slice(0, 10) === today()).reduce((a, e) => a + (Number(e.amount) || 0), 0);
+  if (spent > b) setTimeout(() => toast(L('Over today\'s budget by {0}', fmt(spent - b))), 1800);
+  else if (spent >= b * 0.8) setTimeout(() => toast(L('{0} left of today\'s budget', fmt(b - spent))), 1800);
+}
+
+/* Safety check-in: an "I'm OK" timer. Only runs while the app is open (no server), so it opens a ready SMS to the emergency contact. */
+function getPos(cb) {
+  if (!navigator.geolocation) return cb(null);
+  let done = false; const fin = p => { if (!done) { done = true; cb(p); } };
+  setTimeout(() => fin(null), 7000);
+  navigator.geolocation.getCurrentPosition(pos => fin({lat: pos.coords.latitude, lng: pos.coords.longitude}), () => fin(null), {enableHighAccuracy: true, timeout: 6500, maximumAge: 30000});
+}
+function ecSmsBody(kind, pos) {
+  const t = trip(), ec = getSolo().ec, ci = getSolo().ci;
+  let me = ''; try { me = localStorage.getItem(ME_KEY) || ''; } catch {}
+  const head = kind === 'ok' ? L('I am OK.')
+    : kind === 'late' ? L('I missed my safety check-in{0}. Please try to reach me.', ci ? ' (' + new Date(ci.due).toTimeString().slice(0, 5) + ')' : '')
+    : 'SOS - ' + L(sosState.reason);
+  const gps = pos ? `https://maps.google.com/?q=${pos.lat.toFixed(5)},${pos.lng.toFixed(5)}` : '';
+  const med = kind === 'ok' ? [] : medLines(ec);
+  return [head, me && `${me}`, t.name, gps && `GPS ${gps}`, ...med].filter(Boolean).join(' - ');
+}
+function sendEcSms(kind) {
+  const ec = getSolo().ec, num = ecPhone(ec);
+  if (!num) { toast('Add an emergency contact in Settings first'); return; }
+  const go2 = pos => { location.href = 'sms:' + num + '?&body=' + encodeURIComponent(ecSmsBody(kind, pos)); };
+  if (kind === 'sos' && sosState.status === 'ok') go2({lat: sosState.lat, lng: sosState.lng}); else getPos(go2);
+}
+function ciMinsLeft(ci) { return Math.ceil((ci.due - Date.now()) / 60000); }
+function ciStart(mins) { setSolo({ci: {due: Date.now() + mins * 60000, mins, warned: false}}); $('ciBar')?.classList.remove('show'); renderCiSheet(); render(true); toast(L('Check-in set: {0} min', mins)); }
+function ciStop() { setSolo({ci: null}); $('ciBar')?.classList.remove('show'); renderCiSheet(); render(true); }
+function renderCiSheet() {
+  const s = getSolo(), ci = s.ci, ec = s.ec, has = !!ecPhone(ec);
+  let sel = Number(document.querySelector('#ciBody input[name="ciMins"]:checked')?.value) || (ci ? ci.mins : 60);
+  $('ciSheetTitle').textContent = '🛡️ ' + L('Safety check-in');
+  $('ciBody').innerHTML = `
+    <div class="hint" style="margin-bottom:10px">${esc(L('Set a timer. If you do not tap "I am OK" in time, the app opens a ready SMS to your emergency contact with your location. It only works while the app is open.'))}</div>
+    ${has ? `<div class="ci-contact">📞 <b>${esc(ec.name || ecPhone(ec))}</b> · ${esc(ec.phone)}</div>` : `<div class="unassigned-box">⚠️ ${esc(L('No emergency contact yet.'))} <button type="button" class="link-btn" data-ci="settings">${esc(L('Add one in Settings'))}</button></div>`}
+    ${ci ? `<div class="ci-active"><div>${esc(ciMinsLeft(ci) > 0 ? L('Check in within {0} min', ciMinsLeft(ci)) : L('Check-in overdue'))}</div><small>${esc(L('Due at {0}', new Date(ci.due).toTimeString().slice(0, 5)))}</small></div>
+      <div class="stack"><button type="button" class="btn block" data-ci="ok">✅ ${esc(L('I am OK, check in again in {0} min', ci.mins))}</button><button type="button" class="btn ghost block" data-ci="stop">${esc(L('Cancel check-in'))}</button></div>`
+    : `<span class="field-label">${esc(L('Check in every'))}</span>
+      <div class="pills">${CI_MINS.map(m => pill('radio', 'ciMins', m, esc(m < 60 ? m + ' ' + L('min') : (m / 60) + ' h'), m === sel)).join('')}</div>
+      <div class="stack" style="margin-top:12px"><button type="button" class="btn block" data-ci="start">▶️ ${esc(L('Start check-in timer'))}</button></div>`}
+    <div class="stack" style="margin-top:10px">${has ? `<button type="button" class="btn ghost block" data-ci="sms">📱 ${esc(L('Text "I am OK" with my location now'))}</button>` : ''}</div>`;
+}
+function showCiBar() {
+  const ci = getSolo().ci, ec = getSolo().ec; if (!ci) return;
+  let el = $('ciBar');
+  if (!el) { el = document.createElement('div'); el.id = 'ciBar'; el.className = 'crew-alert remind'; el.setAttribute('role', 'alert'); document.body.appendChild(el); }
+  el.innerHTML = `<div class="ca-title">🛡️ ${esc(L('Check-in overdue'))}</div><div style="opacity:.85;margin-bottom:10px">${esc(L('Due at {0}', new Date(ci.due).toTimeString().slice(0, 5)))}</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-ci="ok">✅ ${esc(L('I am OK'))}</button>${ecPhone(ec) ? `<button type="button" class="btn sm sos-btn" data-ci="late">📱 ${esc(L('SMS {0}', ec.name || ec.phone))}</button>` : ''}<button type="button" class="btn sm ghost" data-ci="stop">${esc(L('Cancel'))}</button></div>`;
+  el.classList.add('show');
+}
+function checkCheckin() {
+  const s = getSolo(), ci = s.ci; if (!ci || Date.now() < ci.due) return;
+  showCiBar();
+  if (!ci.warned) {
+    setSolo({ci: Object.assign({}, ci, {warned: true})});
+    localNotify(L('🛡️ Check-in overdue'), L('Tap to confirm you are OK'), 'checkin');
+    try { navigator.vibrate?.([300, 150, 300, 150, 300]); } catch {}
+  }
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('#ciOpenBtn')) { renderCiSheet(); $('ciSheet').showModal(); return; }
+  const b = e.target.closest('[data-ci]'); if (!b) return;
+  const a = b.dataset.ci, ci = getSolo().ci;
+  if (a === 'start') { ciStart(Number(document.querySelector('#ciBody input[name="ciMins"]:checked')?.value) || 60); $('ciSheet').close(); }
+  else if (a === 'ok') { ciStart(ci ? ci.mins : 60); }
+  else if (a === 'stop') { ciStop(); }
+  else if (a === 'sms') { sendEcSms('ok'); }
+  else if (a === 'late') { sendEcSms('late'); }
+  else if (a === 'settings') { $('ciSheet').close(); go('settings'); }
+});
+setInterval(checkCheckin, 20000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkCheckin(); });
+setTimeout(checkCheckin, 3000);
+
+/* Settings: solo mode, daily budget, emergency card */
+function soloSettingsHtml() {
+  const s = getSolo(), ec = s.ec;
+  return `<div class="card" id="soloCard">
+    <h2>${esc(L('Solo trip'))}</h2>
+    <div class="set-row">
+      <div class="set-lbl"><strong>${esc(L('Solo mode'))}</strong><span>${esc(L('Hides the crew tab and the split options. Everything you spend counts as yours.'))}</span></div>
+      <div class="set-seg">
+        <button type="button" data-solo-toggle="1" aria-pressed="${s.on}">${esc(L('On'))}</button>
+        <button type="button" data-solo-toggle="0" aria-pressed="${!s.on}">${esc(L('Off'))}</button>
+      </div>
+    </div>
+    <form id="soloBudgetForm" style="margin:12px 0">
+      <label class="field-label" for="soloBudgetInput">${esc(L('Daily budget (0 = off)'))}</label>
+      <div class="row"><input class="input grow" id="soloBudgetInput" inputmode="decimal" placeholder="500k" value="${s.budget ? esc(numLoc(s.budget)) : ''}" autocomplete="off"><button class="btn" type="submit">${esc(L('Save'))}</button></div>
+    </form>
+    <details class="share-box" id="ecDetails" ${ec.phone ? '' : 'open'}>
+      <summary>${esc(L('Emergency contact & medical card'))}</summary>
+      <form id="ecForm" style="margin-top:10px">
+        <div class="hint" style="margin-bottom:8px">🔒 ${esc(L('Saved on this device only. It is added to SOS texts sent to your emergency contact, never to the crew.'))}</div>
+        <div class="field"><label for="ecName">${esc(L('Contact name'))}</label><input class="input" id="ecName" maxlength="60" value="${esc(ec.name || '')}" autocomplete="off"></div>
+        <div class="field"><label for="ecPhone">${esc(L('Contact phone'))}</label><input class="input" id="ecPhone" type="tel" maxlength="20" value="${esc(ec.phone || '')}" autocomplete="off"></div>
+        <div class="field"><label for="ecBlood">${esc(L('Blood type'))}</label><select class="input" id="ecBlood">${BLOOD_TYPES.map(b => `<option value="${b}" ${ec.blood === b ? 'selected' : ''}>${b || '–'}</option>`).join('')}</select></div>
+        <div class="field"><label for="ecAllergy">${esc(L('Allergies'))}</label><input class="input" id="ecAllergy" maxlength="120" value="${esc(ec.allergy || '')}" autocomplete="off"></div>
+        <div class="field"><label for="ecMeds">${esc(L('Conditions / medication'))}</label><input class="input" id="ecMeds" maxlength="120" value="${esc(ec.meds || '')}" autocomplete="off"></div>
+        <div class="field"><label for="ecIns">${esc(L('Insurance'))}</label><input class="input" id="ecIns" maxlength="120" placeholder="${esc(L('Provider and policy number'))}" value="${esc(ec.insurance || '')}" autocomplete="off"></div>
+        <div class="field"><label for="ecNote">${esc(L('Other notes'))}</label><input class="input" id="ecNote" maxlength="120" value="${esc(ec.note || '')}" autocomplete="off"></div>
+        <button class="btn block" type="submit">${esc(L('Save'))}</button>
+      </form>
+    </details>
+  </div>`;
+}
+document.addEventListener('submit', e => {
+  if (e.target.id === 'soloBudgetForm') {
+    e.preventDefault();
+    const v = parseAmount($('soloBudgetInput').value) || 0;
+    setSolo({budget: Math.min(v, 1e9)}); render(true); toast('Saved'); return;
+  }
+  if (e.target.id === 'ecForm') {
+    e.preventDefault();
+    setSolo({ec: ecClean({name: $('ecName').value, phone: $('ecPhone').value, blood: $('ecBlood').value, allergy: $('ecAllergy').value, meds: $('ecMeds').value, insurance: $('ecIns').value, note: $('ecNote').value})});
+    toast('Saved'); render(true);
+  }
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-solo-toggle]'); if (!b) return;
+  const on = b.dataset.soloToggle === '1';
+  setSolo({on}); applySolo();
+  if (on) { ensureSoloMember(trip()); if (currentTab === 'members') go('expenses'); }
+  render(true);
+});
+
 /* Road SOS with 1-tap GPS + Crew Push + Lead/Sweep quick call */
 const SOS_REASONS = ['Flat tire', 'Engine / chain trouble', 'Out of fuel', 'Crash / need help', 'Separated from crew'];
 let sosState = {lat: null, lng: null, acc: null, status: 'idle', reason: SOS_REASONS[0], note: ''};
@@ -6406,12 +6659,14 @@ function renderSosSheet() {
   const sweep = t.members.find(m => m.role === 'Chốt đoàn' && m.phone);
   const calls = [lead, sweep].filter(Boolean);
   const sms = smsTargets(t);
+  const ec = getSolo().ec, ecNum = ecPhone(ec), med = medLines(ec), solo = soloOn();
   const gpsText = sosState.status === 'ok'
     ? `📍 ${sosState.lat.toFixed(5)}, ${sosState.lng.toFixed(5)} · ${L('GPS ready (±{0}m)', sosState.acc)}`
     : sosState.status === 'loading' ? `🛰️ ${L('Locating GPS...')}`
     : `⚠️ ${L('GPS unavailable — you can still describe your location below.')}`;
   const noteVal = $('sosNoteInput') ? $('sosNoteInput').value : sosState.note;
   $('sosBody').innerHTML = `
+    ${ecNum ? `<div class="sos-calls"><a class="call-btn" href="tel:${esc(ecNum)}">${ICONS.phone}${esc(L('Call {0}', ec.name || ec.phone))} (${esc(L('emergency contact'))})</a></div>` : ''}
     ${calls.length ? `<div class="sos-calls">${calls.map(m => {
       const tel = String(m.phone).replace(/[^\d+]/g, '');
       return `<a class="call-btn" href="tel:${esc(tel)}">${ICONS.phone}${esc(L('Call {0}', m.name))} (${esc(roleLabelOf(m.role))})</a>`;
@@ -6425,14 +6680,16 @@ function renderSosSheet() {
       <input class="input" id="sosNoteInput" maxlength="200" placeholder="${esc(L('Extra details (milestone, landmark...)'))}" value="${esc(noteVal)}" autocomplete="off">
     </div>
     <div class="stack">
-      <button type="button" class="btn block sos-btn" id="sosSendBtn">🆘 ${esc(L('Send SOS alert to crew'))}</button>
+      ${solo && !t.code ? '' : `<button type="button" class="btn block sos-btn" id="sosSendBtn">🆘 ${esc(L('Send SOS alert to crew'))}</button>`}
       <button type="button" class="btn ghost block" id="sosShareChatBtn">${esc(L('Send GPS to group chat'))}</button>
     </div>
     <div class="sos-sms">
       ${navigator.onLine ? '' : `<div class="sos-offline">📵 ${esc(L('No signal: use SMS to reach the crew'))}</div>`}
       ${sms.lead.length ? `<button type="button" class="btn block" id="sosSmsLeadBtn">📱 ${esc(L('SMS to {0}', sms.lead.map(m => m.name).join(' + ')))}</button>` : ''}
       ${sms.all.length > sms.lead.length ? `<button type="button" class="btn ghost block" id="sosSmsAllBtn">📱 ${esc(L('SMS to the whole crew ({0})', sms.all.length))}</button>` : ''}
-      ${sms.all.length ? '' : `<div class="hint">${esc(L('Add phone numbers in the crew profiles to send SOS by SMS.'))}</div>`}
+      ${ecNum ? `<button type="button" class="btn block" id="sosEcSmsBtn">📱 ${esc(L('SMS to {0}', ec.name || ec.phone))}${med.length ? ' + ' + esc(L('medical card')) : ''}</button>` : ''}
+      ${sms.all.length || ecNum ? '' : `<div class="hint">${esc(solo ? L('Add an emergency contact in Settings to send SOS by SMS.') : L('Add phone numbers in the crew profiles to send SOS by SMS.'))}</div>`}
+      ${med.length ? `<details class="share-box" style="margin-top:10px"><summary>🩺 ${esc(L('Medical card'))}</summary><div style="margin-top:6px;font-size:15px;line-height:1.5">${med.map(x => esc(x)).join('<br>')}</div></details>` : ''}
     </div>`;
 }
 /* SMS still gets through on weak 4G where data does not. Short plain text with raw coordinates. */
@@ -6567,6 +6824,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('#sosRetryGps')) { fetchSosGps(); return; }
   if (e.target.closest('#sosSendBtn')) { sendSosAlert(); return; }
   if (e.target.closest('#sosShareChatBtn')) { shareText(buildSosText().txt); return; }
+  if (e.target.closest('#sosEcSmsBtn')) { sendEcSms('sos'); return; }
   if (e.target.closest('#sosSmsLeadBtn')) { sendSosSms(smsTargets(trip()).lead); return; }
   if (e.target.closest('#sosSmsAllBtn')) { sendSosSms(smsTargets(trip()).all); return; }
   if (e.target.closest('#sharePassportBtn')) {
@@ -6644,7 +6902,7 @@ document.addEventListener('submit', e => {
 });
 
 /* ---------- v7.13: App Settings tab, Dark mode, Fuel threshold, Full Backup & Force Update ---------- */
-const APP_VERSION = 'v7.21.2';
+const APP_VERSION = 'v7.22.0';
 const THEME_KEY = 'ride-ledger-theme';
 const PALETTE_KEY = 'ride-ledger-palette';
 const PALETTES = {
@@ -6733,6 +6991,8 @@ function renderSettingsView(t) {
         <div class="hint" style="margin-top:6px">${esc(L('Warn on route legs longer than this without a fuel stop.'))}</div>
       </div>
     </div>
+
+    ${soloSettingsHtml()}
 
     <div class="card">
       <h2>${esc(L('Appearance & language'))}</h2>
@@ -6895,6 +7155,7 @@ $('importAllFile').addEventListener('change', async e => {
 });
 
 applyTheme();
+applySolo();
 applySeason();
 applyStaticLang();
 render(); go(trip().stops.length ? 'route' : 'expenses'); initFirebase(); refreshPushState();

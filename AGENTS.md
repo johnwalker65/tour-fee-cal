@@ -81,6 +81,13 @@ Mỗi lần thêm, sửa (chỉ khi có thay đổi thật), xoá khoản chi, h
 ## Lịch trình chi tiết từng ngày (v7.21.0)
 Tab Lộ trình có thanh chọn "Điểm dừng | Chi tiết từng ngày" (`routeSub`). Chi tiết = dòng thời gian mỗi ngày gộp giờ xuất phát, điểm dừng và các **mục kế hoạch** mới (collection `trips/{mã}/plans`, mảng `t.plans`): `kind` stay|food|ticket|other, `day`, `time`, `title`, `place`, `price`, `booked`, `who` (id thành viên phụ trách), `link` (chỉ http/https), `note`. Quyền: chỉ chủ/người được duyệt thêm, sửa, xoá; bất kỳ ai đã đăng nhập bấm được "Đã đặt" (rules chỉ cho đổi field `booked`). Đầu trang hiện tổng dự chi và số mục chỗ ở/vé chưa đặt. Chưa nối vào chia sẻ lịch trình, CSV hay Chi tiêu. Cần deploy `firestore.rules` mới.
 
+## Đi một mình / Solo trip (v7.22.0)
+Toàn bộ lưu **cục bộ** trong `localStorage['ride-ledger-solo']` (`{on, budget, ec, ci}`), KHÔNG đồng bộ Firestore nên không đổi rules.
+- Chế độ Solo (Cài đặt → "Đi một mình"): `html[data-solo="1"]` ẩn tab Đội xe và các ô "Paid from / Split between / Uneven split" trong form chi; `ensureSoloMember` tự tạo 1 thành viên; payer và split mặc định là thành viên đó.
+- Ngân sách mỗi ngày: `soloBudgetHtml` (thẻ trên tab Chi tiêu, so với chi tiêu có `date` = hôm nay) và `soloBudgetCheck` (toast khi vượt hoặc còn dưới 20%).
+- Liên hệ khẩn cấp và thẻ y tế (`ec`): hiện trong SOS (gọi, SMS kèm thẻ y tế). Chỉ gửi qua SMS cho người thân, không đưa vào tin nhắn nhóm. Đừng sync trường này lên Firestore (dữ liệu nhạy cảm).
+- Báo bình an (`ci`, sheet `#ciSheet`, nút `#ciOpenBtn` ở tab Lộ trình): hẹn giờ, quá hạn thì hiện `#ciBar` và mở SMS soạn sẵn (kèm GPS và thẻ y tế). Chỉ chạy khi app đang mở (không có server). Muốn báo tự động khi tắt app cần Worker và push riêng.
+
 ## Quy ước
 - Giao diện EN/VI: chuỗi gốc tiếng Anh, bản dịch ở object `VI` trong `index.html`. Thêm chuỗi mới thì thêm cả bản VI.
 - Mỗi lần client ghi thêm field vào Firestore: sửa `firestore.rules` (danh sách `hasOnly` + kiểm tra kiểu), chạy test, rồi deploy: `npx.cmd -y firebase-tools@latest deploy --only firestore:rules` (PowerShell).
