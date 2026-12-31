@@ -110,3 +110,12 @@ Cần Java 11+ (emulator Firestore; máy này đã cài Temurin 21, nhưng Java 
 
 ## Việc có thể làm tiếp
 - Test tính năng cài app trên Android/iPhone/Zalo thật.
+
+## v7.25.0 – v7.26.0
+- **Dán lịch trình (v7.25.0)**: nút "Dán lịch trình" trong thẻ Route plan → `#itSheet`. `parseItinerary(text)` nhận JSON (cả khi AI bọc ```json) hoặc văn bản thường ("Ngày 1", "06:30 Tên, 40km", "Homestay 1.8tr" → thành mục kế hoạch có giá). `IT_PROMPT` là câu lệnh để dán cho AI cùng ảnh infographic. Lưu như nhập KML (batch Firestore, có tuỳ chọn thay thế lộ trình).
+- **Kế hoạch → chi tiêu**: nút "Ghi thành khoản chi" trên mục kế hoạch có giá (`planExpenseBtn`, `openExpense(null, pre)`); danh mục theo `PLAN_CAT`. Kế hoạch cũng có trong text chia sẻ lịch trình (`fullPlanText`) và CSV (`buildCsv`).
+- **Thời tiết**: điểm dừng không có toạ độ thì tra tên địa danh bằng Open-Meteo geocoding (`wxGeocode`, cache `localStorage['ride-ledger-geo']`, tối đa 300). Mưa ≥60% → thẻ đỏ + ☔. Có cả trong tab Chi tiết ngày.
+- **Thẻ tổng kết**: thêm mức tiêu hao xăng (L/100 km) và ghi chú nhật ký mới nhất.
+- **Nhắc giờ xuất phát khi đã tắt app (v7.26.0)**: client (`syncServerReminders`) gửi lịch nhắc của chuyến có mã tới `POST /api/remind` (KV `rm:<MÃ>`, tối đa 20 mục, 8 ngày tới; chỉ nhận khi chuyến đã có thiết bị đăng ký push). `GET|POST /api/rm-sweep` (header `X-Sweep-Key` = secret `SWEEP_KEY`) gửi các mục đến hạn tới mọi thiết bị đã đăng ký rồi xoá; trễ quá 10 phút thì bỏ. Pages Functions không có cron nên cần dịch vụ ngoài gọi mỗi phút. Code: `functions/api/_remind.js`, `remind.js`, `rm-sweep.js`; test trong `tests/push.test.mjs`.
+  - Cấu hình (người dùng tự làm): Cloudflare Pages → Settings → Variables → thêm secret `SWEEP_KEY` (chuỗi ngẫu nhiên dài) → redeploy. Rồi tạo cron job miễn phí (vd. cron-job.org) mỗi 1 phút: URL `https://rideledger.pages.dev/api/rm-sweep`, header `X-Sweep-Key: <SWEEP_KEY>`.
+  - Không cấu hình thì app vẫn nhắc như cũ khi đang mở; chỉ mất phần nhắc khi tắt app.

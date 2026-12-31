@@ -3613,6 +3613,7 @@ function render(fromSnapshot = false) {
   if ($('meSheet').open) fillJoinSheet();
 
   renderRouteView(t, totalKm, doneStops);
+  syncServerReminders();
   if (typeof driveOpen !== 'undefined' && driveOpen) renderDrive();
   if (document.activeElement?.closest('#view-prep')?.tagName !== 'INPUT') renderPrepView(t);
   renderMembersView(t);
@@ -6782,6 +6783,30 @@ function checkDepartureReminder() {
     return;
   }
 }
+/* Server-side copy of the reminders, so they also arrive when the app is closed (needs push enabled + a synced trip) */
+const REMIND_SYNC_KEY = 'ride-ledger-remind-sync';
+let remindSyncTimer = 0;
+function syncServerReminders() {
+  clearTimeout(remindSyncTimer);
+  remindSyncTimer = setTimeout(async () => {
+    const t = trip(), lead = getRemindMin();
+    if (!t || !t.code || !navigator.onLine || !('Notification' in window) || Notification.permission !== 'granted') return;
+    const now = Date.now(), items = [];
+    if (lead && t.startDate) for (const d of (t.days || [])) {
+      const dep = departureAt(t, d); if (!dep) continue;
+      const at = dep.getTime() - lead * 60000;
+      if (at < now - 5 * 60000 || at > now + 7 * 864e5) continue;
+      const m = bi(() => ({title: L('⏰ {0} min until departure', lead), sub: L('Day {0} · departs {1}', d.day, d.start)}));
+      items.push({key: d.day + '|' + d.start + '|' + lead, at, tag: 'depart-' + d.day, en: {title: m.en.title, body: m.en.sub}, vi: {title: m.vi.title, body: m.vi.sub}});
+    }
+    items.sort((a, b) => a.at - b.at); items.splice(20);
+    const sig = t.code + '|' + JSON.stringify(items.map(i => [i.key, i.at]));
+    let prev = ''; try { prev = localStorage.getItem(REMIND_SYNC_KEY) || ''; } catch {}
+    const [pc, ps] = [prev.slice(0, prev.indexOf('|')), prev];
+    if (ps === sig || (!items.length && pc !== t.code)) return;
+    try { await pushPost('/api/remind', {code: t.code, items}); localStorage.setItem(REMIND_SYNC_KEY, sig); } catch {}
+  }, 4000);
+}
 function showRemindBar(title, sub) {
   let el = $('remindBar');
   if (!el) { el = document.createElement('div'); el.id = 'remindBar'; el.className = 'crew-alert remind'; el.setAttribute('role', 'alert'); document.body.appendChild(el); }
@@ -7377,7 +7402,7 @@ document.addEventListener('submit', e => {
 });
 
 /* ---------- v7.13: App Settings tab, Dark mode, Fuel threshold, Full Backup & Force Update ---------- */
-const APP_VERSION = 'v7.25.0';
+const APP_VERSION = 'v7.26.0';
 const THEME_KEY = 'ride-ledger-theme';
 const PALETTE_KEY = 'ride-ledger-palette';
 const PALETTES = {
@@ -7554,6 +7579,7 @@ document.addEventListener('submit', e => {
 document.addEventListener('change', e => {
   if (e.target.name === 'setRemindMin') {
     try { localStorage.setItem(REMIND_KEY, String(Number(e.target.value))); } catch {}
+    syncServerReminders();
     return;
   }
   if (e.target.name === 'setFuelKm') {

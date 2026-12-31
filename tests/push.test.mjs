@@ -193,3 +193,58 @@ test('returns 503 when push is not configured', async () => {
   assert.equal((await post(subscribe, {}, {code: 'ABCD2345'})).status, 503);
   assert.equal((await post(notify, {}, {code: 'ABCD2345'})).status, 503);
 });
+
+/* ---- departure reminders while the app is closed ---- */
+import {onRequestPost as remind} from '../functions/api/remind.js';
+import {onRequestPost as rmSweep} from '../functions/api/rm-sweep.js';
+
+const sweepReq = (env, key) => rmSweep({env, request: new Request(ORIGIN + '/api/rm-sweep', {method: 'POST', headers: key ? {'X-Sweep-Key': key} : {}})});
+const item = (at, key = 'k1') => ({key, at, tag: 'depart-1', en: {title: '⏰ 30 min until departure', body: 'Day 1 · departs 06:30'}, vi: {title: '⏰ 30 phút nữa xuất phát', body: 'Ngày 1 · xuất phát 06:30'}});
+
+test('reminders: stored, swept when due, sent per device language, then removed', async () => {
+  const {env} = await setup(); env.SWEEP_KEY = 'secret-sweep-key';
+  const en = await makePhone(), vi = await makePhone(), other = await makePhone();
+  await post(subscribe, env, sub(en, 'u1', 'en')); await post(subscribe, env, sub(vi, 'u2', 'vi'));
+  await post(subscribe, env, sub(other, 'u3', 'en', 'ZZZZ2345'));
+  const now = Date.now();
+  let r = await post(remind, env, {code: 'ABCD2345', items: [item(now + 60000), item(now + 3600000, 'k2')]});
+  assert.equal(r.status, 200); assert.equal((await r.json()).items, 2);
+  // nothing due yet
+  r = await sweepReq(env, 'secret-sweep-key'); assert.equal((await r.json()).sent, 0);
+  assert.equal(en.received.length, 0);
+  // make the first one due
+  const stored = JSON.parse(await env.PUSH_KV.get('rm:ABCD2345')); stored.items[0].at = now - 1000;
+  await env.PUSH_KV.put('rm:ABCD2345', JSON.stringify(stored), {metadata: {next: stored.items[0].at}});
+  r = await sweepReq(env, 'secret-sweep-key'); assert.equal((await r.json()).sent, 2);
+  assert.match(en.decrypt(en.received[0].body).title, /30 min until/);
+  assert.match(vi.decrypt(vi.received[0].body).title, /30 phút/);
+  assert.equal(other.received.length, 0, 'other trip untouched');
+  // sent only once, the later one is still scheduled
+  r = await sweepReq(env, 'secret-sweep-key'); assert.equal((await r.json()).sent, 0);
+  assert.equal(JSON.parse(await env.PUSH_KV.get('rm:ABCD2345')).items.length, 1);
+  for (const p of [en, vi, other]) p.server.close();
+});
+
+test('reminders: sweep needs the key; stale and invalid items are dropped; no subscribers = 404', async () => {
+  const {env} = await setup(); env.SWEEP_KEY = 'secret-sweep-key';
+  assert.equal((await sweepReq(env, '')).status, 403);
+  assert.equal((await sweepReq(env, 'wrong-sweep-key!')).status, 403);
+  assert.equal((await sweepReq({...env, SWEEP_KEY: ''}, 'x')).status, 503);
+  assert.equal((await post(remind, env, {code: 'ABCD2345', items: [item(Date.now() + 1000)]})).status, 404);
+  const ph = await makePhone(); await post(subscribe, env, sub(ph, 'u1'));
+  assert.equal((await post(remind, env, {code: 'bad', items: []})).status, 400);
+  assert.equal((await post(remind, env, {code: 'ABCD2345', items: []}, {Origin: 'https://evil.test'})).status, 403);
+  const now = Date.now();
+  const r = await post(remind, env, {code: 'ABCD2345', items: [item(now - 3600000, 'old'), item(now + 30 * 86400000, 'far'), {key: 'x', at: now + 1000}, 'junk', item(now + 5000, 'good')]});
+  assert.equal((await r.json()).items, 1);
+  ph.server.close();
+});
+
+test('reminders: a reminder more than 10 minutes late is discarded, not sent', async () => {
+  const {env} = await setup(); env.SWEEP_KEY = 'secret-sweep-key';
+  const ph = await makePhone(); await post(subscribe, env, sub(ph, 'u1'));
+  await env.PUSH_KV.put('rm:ABCD2345', JSON.stringify({items: [item(Date.now() - 3600000)]}), {metadata: {next: 1}});
+  const r = await sweepReq(env, 'secret-sweep-key'); assert.equal((await r.json()).sent, 0);
+  assert.equal(ph.received.length, 0); assert.equal(await env.PUSH_KV.get('rm:ABCD2345'), null);
+  ph.server.close();
+});
