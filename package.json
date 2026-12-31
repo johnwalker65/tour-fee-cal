@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test:rules": "firebase emulators:exec --config firebase.test.json --only firestore --project demo-test \"node tests/rules.test.mjs\"",
-    "test:push": "node --test tests/push.test.mjs",
+    "test:push": "node --test tests/push.test.mjs tests/checkin.test.mjs",
     "test": "npm run test:push && npm run test:rules"
   },
   "devDependencies": {

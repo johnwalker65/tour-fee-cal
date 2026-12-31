@@ -1,0 +1,17 @@
+# Cron Worker: sends overdue safety check-ins every minute. Deploy with:  cd worker && npx wrangler deploy
+name = "ride-ledger-checkin-cron"
+main = "index.js"
+compatibility_date = "2024-11-01"
+
+[triggers]
+crons = ["* * * * *"]
+
+# Use the SAME KV namespace as the Pages project (Pages -> Settings -> Bindings -> PUSH_KV). Paste its id here.
+[[kv_namespaces]]
+binding = "PUSH_KV"
+id = "REPLACE_WITH_PUSH_KV_NAMESPACE_ID"
+
+# Secrets (not in this file):  npx wrangler secret put TELEGRAM_BOT_TOKEN
+# Vars:
+[vars]
+TELEGRAM_BOT_USERNAME = "REPLACE_WITH_BOT_USERNAME"
