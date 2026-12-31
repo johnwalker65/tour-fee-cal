@@ -88,12 +88,7 @@ Toàn bộ lưu **cục bộ** trong `localStorage['ride-ledger-solo']` (`{on, b
 - Liên hệ khẩn cấp và thẻ y tế (`ec`): hiện trong SOS (gọi, SMS kèm thẻ y tế). Chỉ gửi qua SMS cho người thân, không đưa vào tin nhắn nhóm. Đừng sync trường này lên Firestore (dữ liệu nhạy cảm).
 - Báo bình an (`ci`, sheet `#ciSheet`, nút `#ciOpenBtn` ở tab Lộ trình): hẹn giờ, quá hạn thì hiện `#ciBar` và mở SMS soạn sẵn (kèm GPS và thẻ y tế). Phần SMS chạy khi app đang mở và luôn qua `#msgSheet` (sửa tin trước khi gửi, SMS / chia sẻ / sao chép).
 
-### Báo tự động qua Telegram (v7.23.0, chạy cả khi tắt app)
-- Client: `ciAutoHtml`, `ciArmServer`, `tgPost`, `tgRefresh`; token ngẫu nhiên của thiết bị lưu trong `ride-ledger-solo.tgToken`; nội dung tin (người dùng sửa được, có `{time}` `{gps}`) lưu ở `autoText`.
-- Server: `functions/api/_checkin.js` (`/api/checkin` GET/POST, `sweep`), `functions/api/tg.js` (webhook Telegram, người nhận bấm `t.me/<bot>?start=<token>`), `functions/api/ci-sweep.js` (tuỳ chọn cho dịch vụ cron ngoài). KV `PUSH_KV`: `ci:<token>` (metadata `due`), `tg:<token>` (danh sách người nhận).
-- Cron: `worker/` (Cloudflare Worker, cron mỗi phút, gọi `sweep`). Pages Functions không có cron nên bắt buộc có Worker này hoặc dịch vụ cron ngoài gọi `/api/ci-sweep` kèm header `X-Sweep-Key`.
-- Cấu hình (chưa có thì UI báo "chưa bật"): Pages env `TELEGRAM_BOT_TOKEN` (secret), `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET` (secret), tuỳ chọn `SWEEP_KEY`; Worker: secret `TELEGRAM_BOT_TOKEN`, var `TELEGRAM_BOT_USERNAME`, KV id trùng `PUSH_KV`; chạy `node tools/tg-setup.mjs <site>` một lần để đặt webhook.
-- Test: `tests/checkin.test.mjs` (chạy trong `npm run test:push`).
+- Đã thử rồi bỏ: báo tự động qua Telegram (cần Worker cron và bot). Báo bình an chỉ chạy khi app mở.
 
 ## Quy ước
 - Giao diện EN/VI: chuỗi gốc tiếng Anh, bản dịch ở object `VI` trong `index.html`. Thêm chuỗi mới thì thêm cả bản VI.

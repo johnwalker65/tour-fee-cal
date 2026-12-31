@@ -1679,24 +1679,6 @@ const VI = {
 "Share via another app": "Chia sẻ qua app khác",
 "Copy": "Sao chép",
 "Copied": "Đã sao chép",
-"⚠️ {0} missed a safety check-in at {1}. Please try to reach them.": "⚠️ {0} đã lỡ giờ báo bình an lúc {1}. Hãy thử liên lạc ngay.",
-"Your friend": "Người thân của bạn",
-"Last known location": "Vị trí gần nhất",
-"Auto alert is on but no Telegram contact is linked yet": "Đã bật báo tự động nhưng chưa có người nhận Telegram",
-"Auto alert armed for {0} contact(s)": "Đã hẹn báo tự động cho {0} người",
-"Could not arm the auto alert (no connection?)": "Không hẹn được báo tự động (mất kết nối?)",
-"Automatic alerts (works with the app closed) are not enabled on this server yet.": "Báo tự động (chạy cả khi tắt app) chưa được bật trên máy chủ này.",
-"Auto alert via Telegram (works with the app closed)": "Báo tự động qua Telegram (chạy cả khi tắt app)",
-"If you do not check in or cancel in time, our server sends the message below to your Telegram contacts, even if your phone is off. In areas with no signal you cannot check in, so choose a longer interval and tell your contacts.": "Nếu bạn không báo bình an hoặc huỷ kịp, máy chủ sẽ gửi tin nhắn bên dưới cho người nhận Telegram, kể cả khi điện thoại đã tắt. Ở nơi mất sóng bạn không báo được, nên hãy chọn khoảng dài hơn và dặn trước người nhận.",
-"No Telegram contact linked yet.": "Chưa có người nhận Telegram.",
-"Invite a contact": "Mời người nhận",
-"Refresh": "Làm mới",
-"Remove contact": "Xoá người nhận",
-"Send automatically": "Gửi tự động",
-"Message to send (edit it)": "Tin nhắn sẽ gửi (sửa được)",
-"{time} = due time, {gps} = your location when you set the timer.": "{time} = giờ hẹn, {gps} = vị trí lúc bạn hẹn giờ.",
-"Reset message": "Đặt lại mẫu",
-"Please tap this link and press Start, so you get a Telegram message if I miss a safety check-in during my trip:": "Bấm vào link này rồi nhấn Start, để nhận tin Telegram nếu mình lỡ giờ báo bình an trong chuyến đi:",
 "Paid by me": "Tôi tự chi",
 "Solo trip": "Đi một mình",
 "Solo mode": "Chế độ đi một mình",
@@ -6510,9 +6492,8 @@ function getSolo() {
   try {
     const o = JSON.parse(localStorage.getItem(SOLO_KEY) || '{}') || {};
     const ci = o.ci && Number(o.ci.due) ? {due: Number(o.ci.due), mins: Number(o.ci.mins) || 60, warned: !!o.ci.warned} : null;
-    return {on: !!o.on, budget: Math.max(0, Number(o.budget) || 0), ec: o.ec && typeof o.ec === 'object' ? o.ec : {}, ci,
-      tgToken: /^[A-Za-z0-9_-]{22,43}$/.test(o.tgToken || '') ? o.tgToken : '', auto: !!o.auto, autoText: String(o.autoText || '').slice(0, 1500)};
-  } catch { return {on: false, budget: 0, ec: {}, ci: null, tgToken: '', auto: false, autoText: ''}; }
+    return {on: !!o.on, budget: Math.max(0, Number(o.budget) || 0), ec: o.ec && typeof o.ec === 'object' ? o.ec : {}, ci};
+  } catch { return {on: false, budget: 0, ec: {}, ci: null}; }
 }
 function setSolo(patch) { const s = Object.assign(getSolo(), patch); try { localStorage.setItem(SOLO_KEY, JSON.stringify(s)); } catch {} return s; }
 const soloOn = () => getSolo().on;
@@ -6581,45 +6562,8 @@ function ciMinsLeft(ci) { return Math.ceil((ci.due - Date.now()) / 60000); }
 function ciStart(mins) {
   const due = Date.now() + mins * 60000;
   setSolo({ci: {due, mins, warned: false}}); $('ciBar')?.classList.remove('show'); renderCiSheet(); render(true); toast(L('Check-in set: {0} min', mins));
-  ciArmServer(due);
 }
-function ciStop() { setSolo({ci: null}); $('ciBar')?.classList.remove('show'); renderCiSheet(); render(true); tgPost({action: 'cancel'}); }
-
-/* Automatic alert via Telegram (server side, works when the app is closed). The text is edited by the user and saved here. */
-let tgInfo = null;
-function tgToken() {
-  let s = getSolo();
-  if (!s.tgToken) { const a = new Uint8Array(24); crypto.getRandomValues(a); setSolo({tgToken: btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}); s = getSolo(); }
-  return s.tgToken;
-}
-async function tgPost(body) {
-  try {
-    const r = await fetch('/api/checkin', {method: 'POST', headers: {'Content-Type': 'application/json'}, keepalive: true, body: JSON.stringify(Object.assign({token: tgToken()}, body))});
-    return r.ok ? await r.json() : null;
-  } catch { return null; }
-}
-async function tgRefresh() {
-  try { const r = await fetch('/api/checkin?token=' + encodeURIComponent(tgToken())); tgInfo = r.ok ? await r.json() : {enabled: false}; }
-  catch { tgInfo = {enabled: false, offline: true}; }
-  if ($('ciSheet').open) renderCiSheet();
-}
-function ciAutoDefault() {
-  const ec = getSolo().ec, t = trip();
-  let me = ''; try { me = localStorage.getItem(ME_KEY) || ''; } catch {}
-  return [L('⚠️ {0} missed a safety check-in at {1}. Please try to reach them.', me || L('Your friend'), '{time}'), t.name, '{gps}', ...medLines(ec)].filter(Boolean).join('\n');
-}
-function ciAutoFill(text, due, pos) {
-  return text.replace(/\{time\}/g, new Date(due).toTimeString().slice(0, 5)).replace(/\{gps\}/g, pos ? '📍 ' + L('Last known location') + ': https://maps.google.com/?q=' + pos.lat.toFixed(5) + ',' + pos.lng.toFixed(5) : '').replace(/\n{3,}/g, '\n\n').trim();
-}
-function ciArmServer(due) {
-  const s = getSolo();
-  if (!s.auto) return;
-  if (!tgInfo || !tgInfo.enabled || !tgInfo.contacts.length) { toast('Auto alert is on but no Telegram contact is linked yet'); return; }
-  getPos(async pos => {
-    const r = await tgPost({action: 'arm', due, text: ciAutoFill(getSolo().autoText || ciAutoDefault(), due, pos), lang});
-    toast(r ? L('Auto alert armed for {0} contact(s)', r.contacts) : 'Could not arm the auto alert (no connection?)');
-  });
-}
+function ciStop() { setSolo({ci: null}); $('ciBar')?.classList.remove('show'); renderCiSheet(); render(true); }
 
 /* Editable message before sending by SMS / share sheet */
 let msgNum = '';
@@ -6646,26 +6590,7 @@ function renderCiSheet() {
     : `<span class="field-label">${esc(L('Check in every'))}</span>
       <div class="pills">${CI_MINS.map(m => pill('radio', 'ciMins', m, esc(m < 60 ? m + ' ' + L('min') : (m / 60) + ' h'), m === sel)).join('')}</div>
       <div class="stack" style="margin-top:12px"><button type="button" class="btn block" data-ci="start">▶️ ${esc(L('Start check-in timer'))}</button></div>`}
-    ${ciAutoHtml(s)}
     <div class="stack" style="margin-top:10px">${has ? `<button type="button" class="btn ghost block" data-ci="sms">📱 ${esc(L('Text "I am OK" with my location now'))}</button>` : ''}</div>`;
-}
-function ciAutoHtml(s) {
-  if (!tgInfo) return '';
-  if (!tgInfo.enabled) return `<div class="hint" style="margin-top:12px">${esc(L('Automatic alerts (works with the app closed) are not enabled on this server yet.'))}</div>`;
-  const cs = tgInfo.contacts || [];
-  return `<details class="share-box" style="margin-top:12px" open>
-    <summary>📡 ${esc(L('Auto alert via Telegram (works with the app closed)'))}</summary>
-    <div class="hint" style="margin:8px 0">${esc(L('If you do not check in or cancel in time, our server sends the message below to your Telegram contacts, even if your phone is off. In areas with no signal you cannot check in, so choose a longer interval and tell your contacts.'))}</div>
-    ${cs.length ? cs.map((n, i) => `<div class="ci-contact">✈️ <b>${esc(n)}</b> <button type="button" class="link-btn" data-ci-unlink="${i}" aria-label="${esc(L('Remove contact'))}">✕</button></div>`).join('') : `<div class="hint">${esc(L('No Telegram contact linked yet.'))}</div>`}
-    <div class="row" style="gap:8px;margin:8px 0;flex-wrap:wrap">
-      <button type="button" class="btn sm" data-ci="invite">${esc(L('Invite a contact'))}</button>
-      <button type="button" class="btn sm ghost" data-ci="tgrefresh">${esc(L('Refresh'))}</button>
-    </div>
-    <label class="pill"><input type="checkbox" id="ciAutoOn" ${s.auto ? 'checked' : ''}><span>${esc(L('Send automatically'))}</span></label>
-    <label class="field-label" for="ciAutoText" style="margin-top:10px">${esc(L('Message to send (edit it)'))}</label>
-    <textarea class="input" id="ciAutoText" rows="7" maxlength="1500">${esc(s.autoText || ciAutoDefault())}</textarea>
-    <div class="hint" style="margin-top:4px">${esc(L('{time} = due time, {gps} = your location when you set the timer.'))} <button type="button" class="link-btn" data-ci="tpl">${esc(L('Reset message'))}</button></div>
-  </details>`;
 }
 function showCiBar() {
   const ci = getSolo().ci, ec = getSolo().ec; if (!ci) return;
@@ -6684,12 +6609,8 @@ function checkCheckin() {
     try { navigator.vibrate?.([300, 150, 300, 150, 300]); } catch {}
   }
 }
-document.addEventListener('input', e => { if (e.target.id === 'ciAutoText') setSolo({autoText: e.target.value}); });
-document.addEventListener('change', e => { if (e.target.id === 'ciAutoOn') setSolo({auto: e.target.checked}); });
-document.addEventListener('click', async e => {
-  const ul = e.target.closest('[data-ci-unlink]');
-  if (ul) { const r = await tgPost({action: 'unlink', index: Number(ul.dataset.ciUnlink)}); if (r && tgInfo) { tgInfo.contacts = r.contacts; renderCiSheet(); } return; }
-  if (e.target.closest('#ciOpenBtn')) { renderCiSheet(); $('ciSheet').showModal(); tgRefresh(); return; }
+document.addEventListener('click', e => {
+  if (e.target.closest('#ciOpenBtn')) { renderCiSheet(); $('ciSheet').showModal(); return; }
   const b = e.target.closest('[data-ci]'); if (!b) return;
   const a = b.dataset.ci, ci = getSolo().ci;
   if (a === 'start') { ciStart(Number(document.querySelector('#ciBody input[name="ciMins"]:checked')?.value) || 60); $('ciSheet').close(); }
@@ -6697,9 +6618,6 @@ document.addEventListener('click', async e => {
   else if (a === 'stop') { ciStop(); }
   else if (a === 'sms') { sendEcSms('ok'); }
   else if (a === 'late') { sendEcSms('late'); }
-  else if (a === 'tgrefresh') { tgRefresh(); }
-  else if (a === 'tpl') { setSolo({autoText: ''}); renderCiSheet(); }
-  else if (a === 'invite') { const u = 'https://t.me/' + (tgInfo && tgInfo.bot) + '?start=' + tgToken(); shareText(L('Please tap this link and press Start, so you get a Telegram message if I miss a safety check-in during my trip:') + '\n' + u); }
   else if (a === 'settings') { $('ciSheet').close(); go('settings'); }
 });
 setInterval(checkCheckin, 20000);
@@ -7026,7 +6944,7 @@ document.addEventListener('submit', e => {
 });
 
 /* ---------- v7.13: App Settings tab, Dark mode, Fuel threshold, Full Backup & Force Update ---------- */
-const APP_VERSION = 'v7.23.0';
+const APP_VERSION = 'v7.23.1';
 const THEME_KEY = 'ride-ledger-theme';
 const PALETTE_KEY = 'ride-ledger-palette';
 const PALETTES = {
