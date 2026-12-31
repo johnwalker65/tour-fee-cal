@@ -90,6 +90,11 @@ Toàn bộ lưu **cục bộ** trong `localStorage['ride-ledger-solo']` (`{on, b
 
 - Đã thử rồi bỏ: báo tự động qua Telegram (cần Worker cron và bot). Báo bình an chỉ chạy khi app mở.
 
+## Nhật ký chuyến đi (v7.24.0)
+- Tab Lộ trình có mục thứ 3 "Nhật ký" (`routeSub === 'journal'`, `journalHtml`, sheet `#jrSheet`). Mỗi ghi chú `{id, ts, text, mood, lat?, lng?}` lưu trong `t.journal` (`cleanJournal` trong `normalizeTrip`).
+- **Chỉ lưu trên máy** cùng chuyến đi, KHÔNG nằm trong `keep` của upload và không có collection Firestore nên không đổi rules. Có trong file sao lưu `.json`. Muốn chia sẻ cho cả đoàn thì cần thêm collection `journal`, rules và test, sau đó người dùng deploy lại rules.
+- Xuất bằng `journalText` qua `shareText`.
+
 ## Quy ước
 - Giao diện EN/VI: chuỗi gốc tiếng Anh, bản dịch ở object `VI` trong `index.html`. Thêm chuỗi mới thì thêm cả bản VI.
 - Mỗi lần client ghi thêm field vào Firestore: sửa `firestore.rules` (danh sách `hasOnly` + kiểm tra kiểu), chạy test, rồi deploy: `npx.cmd -y firebase-tools@latest deploy --only firestore:rules` (PowerShell).

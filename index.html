@@ -318,6 +318,14 @@
     background:rgba(255,255,255,.7);border:2px dashed #DCCFB4;border-radius:var(--r);
   }
   html[data-solo="1"] nav.tabs button[data-tab="members"],html[data-solo="1"] #fPayer,html[data-solo="1"] #fSplit,html[data-solo="1"] #shareBox{display:none}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .jr-h{margin:0 0 8px;font-family:"Barlow Condensed",sans-serif;font-size:20px}
+  .jr-item{padding:10px 0;border-top:1px solid var(--line2)}
+  .jr-item:first-of-type{border-top:0}
+  .jr-meta{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+  .jr-meta .link-btn{margin-left:auto}
+  .jr-meta a{text-decoration:none}
+  .jr-text{margin-top:4px;white-space:pre-wrap;word-break:break-word;line-height:1.5}
   .solo-bud{padding:14px 16px}
   .solo-bud .sb-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:var(--muted);font-size:14px}
   .solo-bud .sb-top strong{color:var(--ink);font-family:"Barlow Condensed",sans-serif;font-size:24px}
@@ -1618,6 +1626,39 @@
   <div class="sheet-body" id="installBody"></div>
 </dialog>
 
+<!-- Journal entry sheet -->
+<dialog class="sheet" id="jrSheet" aria-labelledby="jrSheetTitle">
+  <form id="jrForm" method="dialog">
+    <div class="sheet-head">
+      <h2 id="jrSheetTitle">New journal entry</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="field">
+        <label for="jrText">What happened?</label>
+        <textarea class="input" id="jrText" rows="5" maxlength="600" placeholder="e.g. Sunrise at the pass, the best coffee of the trip..."></textarea>
+      </div>
+      <div class="field">
+        <span class="field-label">Mood (optional)</span>
+        <div class="pills" id="jrMoods" role="radiogroup" aria-label="Mood"></div>
+      </div>
+      <div class="field">
+        <label for="jrWhen">When</label>
+        <input class="input" type="datetime-local" id="jrWhen">
+      </div>
+      <div class="field">
+        <label class="pill"><input type="checkbox" id="jrPos"><span>📍 Attach my location</span></label>
+        <div class="hint" id="jrPosHint" style="margin-top:4px"></div>
+      </div>
+      <div class="stack">
+        <button class="btn block" type="submit" id="jrSave">Save entry</button>
+        <button class="btn danger block" type="button" id="jrDelete" hidden>Delete this entry</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
 <!-- Safety check-in sheet -->
 <dialog class="sheet" id="ciSheet" aria-labelledby="ciSheetTitle">
   <div class="sheet-head">
@@ -1672,6 +1713,36 @@ var qrcode=(function(){var P=function(x,w){var g=236,l=17,n=x,s=O[w],t=null,r=0,
 const LANG_KEY = 'ride-ledger-lang';
 const DEFAULT_TRIP = 'Nomad Republic';
 const VI = {
+"Journal": "Nhật ký",
+"Edit": "Sửa",
+"+ Entry": "+ Ghi chú",
+"Add a journal entry": "Thêm ghi chú nhật ký",
+"Edit journal entry": "Sửa ghi chú nhật ký",
+"New journal entry": "Ghi chú nhật ký mới",
+"What happened?": "Có chuyện gì?",
+"Mood (optional)": "Tâm trạng (tuỳ chọn)",
+"When": "Lúc",
+"📍 Attach my location": "📍 Gắn vị trí của tôi",
+"Save entry": "Lưu ghi chú",
+"Delete this entry": "Xoá ghi chú này",
+"e.g. Sunrise at the pass, the best coffee of the trip...": "VD: Bình minh trên đèo, ly cà phê ngon nhất chuyến...",
+"Great": "Tuyệt",
+"Scenery": "Cảnh đẹp",
+"Food": "Ăn uống",
+"Tough": "Vất vả",
+"Rain": "Mưa",
+"Breakdown": "Hỏng xe",
+"Your trip journal is empty": "Nhật ký chuyến đi còn trống",
+"Jot a note, pick a mood and attach your location. It stays on this device with the trip.": "Ghi vài dòng, chọn tâm trạng và gắn vị trí. Nhật ký lưu trên máy này cùng chuyến đi.",
+"{0} entries · {1} days": "{0} ghi chú · {1} ngày",
+"Share journal": "Chia sẻ nhật ký",
+"Saved on this device only. Use the backup export to keep it safe.": "Chỉ lưu trên máy này. Hãy xuất file sao lưu để giữ an toàn.",
+"Open location in maps": "Mở vị trí trên bản đồ",
+"Keeps the saved location. Untick to remove it.": "Giữ vị trí đã lưu. Bỏ chọn để xoá.",
+"Write a note or pick a mood": "Hãy viết vài dòng hoặc chọn tâm trạng",
+"Getting your location...": "Đang lấy vị trí...",
+"Entry saved": "Đã lưu ghi chú",
+"Entry deleted": "Đã xoá ghi chú",
 "Review message": "Xem lại tin nhắn",
 "Edit the message before sending": "Sửa tin nhắn trước khi gửi",
 "Send SMS": "Gửi SMS",
@@ -2609,6 +2680,16 @@ const fmt = n => numLoc(n) + '₫';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 
+const JR_MOODS = [['😀', 'Great'], ['🌄', 'Scenery'], ['🍜', 'Food'], ['😅', 'Tough'], ['🌧️', 'Rain'], ['🔧', 'Breakdown']];
+function cleanJournal(arr) {
+  return (Array.isArray(arr) ? arr : []).map(x => {
+    const lat = Number(x && x.lat), lng = Number(x && x.lng);
+    const hasPos = x && x.lat != null && x.lng != null && isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+    return {id: String((x && x.id) || uid()).slice(0, 40), ts: Number(x && x.ts) || Date.now(), text: String((x && x.text) || '').slice(0, 600),
+      mood: JR_MOODS.some(m => m[0] === (x && x.mood)) ? x.mood : '', ...(hasPos ? {lat, lng} : {})};
+  }).filter(x => x.text || x.mood).slice(0, 500);
+}
+
 const normalizeTrip = raw => ({
   id: raw.id || uid(),
   code: raw.code || null,
@@ -2632,6 +2713,7 @@ const normalizeTrip = raw => ({
   settlements: Array.isArray(raw.settlements) ? raw.settlements : [],
   polls: Array.isArray(raw.polls) ? raw.polls : [],
   plans: Array.isArray(raw.plans) ? raw.plans : [],
+  journal: cleanJournal(raw.journal),
   ownerUid: String(raw.ownerUid || ''),
   blank: !!raw.blank,
   created: Number(raw.created) || Date.now()
@@ -3514,11 +3596,13 @@ function routeSegHtml() {
   return `<div class="seg" role="tablist" style="margin-bottom:12px">
     <button role="tab" data-route-sub="stops" aria-selected="${routeSub === 'stops'}">${esc(L('Stops'))}</button>
     <button role="tab" data-route-sub="detail" aria-selected="${routeSub === 'detail'}">${esc(L('Day by day'))}</button>
+    <button role="tab" data-route-sub="journal" aria-selected="${routeSub === 'journal'}">${esc(L('Journal'))}</button>
   </div>`;
 }
 function renderRouteView(t, totalKm, doneStops) {
   const el = $('view-route');
   if (routeSub === 'detail') { el.innerHTML = routeSegHtml() + routeDetailHtml(t); return; }
+  if (routeSub === 'journal') { el.innerHTML = routeSegHtml() + journalHtml(t); return; }
   renderRouteStopsView(t, totalKm, doneStops);
   el.insertAdjacentHTML('afterbegin', routeSegHtml());
 }
@@ -4216,7 +4300,11 @@ function renderSummaryView(t, calc) {
 /* ---------- Tabs & Contextual FAB ---------- */
 function updateFab() {
   const fab = $('fab');
-  if (currentTab === 'route' && routeSub === 'detail') {
+  if (currentTab === 'route' && routeSub === 'journal') {
+    fab.hidden = false;
+    fab.textContent = L('+ Entry');
+    fab.setAttribute('aria-label', L('Add a journal entry'));
+  } else if (currentTab === 'route' && routeSub === 'detail') {
     fab.hidden = !canEditRoute(trip());
     fab.textContent = L('+ Plan item');
     fab.setAttribute('aria-label', L('Add a plan item'));
@@ -4245,7 +4333,8 @@ function go(tab) {
 document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => go(b.dataset.tab)));
 
 $('fab').addEventListener('click', () => {
-  if (currentTab === 'route' && routeSub === 'detail') openPlanSheet();
+  if (currentTab === 'route' && routeSub === 'journal') openJournalSheet();
+  else if (currentTab === 'route' && routeSub === 'detail') openPlanSheet();
   else if (currentTab === 'route') openStopSheet();
   else openExpense();
 });
@@ -6484,6 +6573,94 @@ function exportIcs() {
 }
 document.addEventListener('click', e => { if (e.target.closest('#addCalBtn, #setAddCalBtn')) exportIcs(); });
 
+/* ---------- Trip journal: short dated notes with mood + optional location. Stored on this device with the trip (not synced to the crew). ---------- */
+let editingJrId = null;
+const jrDateKey = ts => { const d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const jrTime = ts => new Date(ts).toTimeString().slice(0, 5);
+function jrDayNo(t, key) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t.startDate || ''), k = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
+  if (!m || !k) return 0;
+  const n = Math.round((new Date(+k[1], k[2] - 1, +k[3]) - new Date(+m[1], m[2] - 1, +m[3])) / 864e5) + 1;
+  return n >= 1 && n <= 60 ? n : 0;
+}
+function jrDayLabel(t, key) {
+  const k = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key), d = new Date(+k[1], k[2] - 1, +k[3]);
+  const lbl = d.toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-US', {weekday: 'short', day: 'numeric', month: 'numeric'});
+  const n = jrDayNo(t, key);
+  return n ? `${L('Day {0}', n)} · ${lbl}` : lbl;
+}
+const jrMapUrl = x => `https://maps.google.com/?q=${x.lat.toFixed(5)},${x.lng.toFixed(5)}`;
+function jrGroups(t) {
+  const g = {};
+  (t.journal || []).slice().sort((a, b) => b.ts - a.ts).forEach(x => { (g[jrDateKey(x.ts)] = g[jrDateKey(x.ts)] || []).push(x); });
+  return Object.entries(g).sort((a, b) => b[0].localeCompare(a[0]));
+}
+function journalHtml(t) {
+  const list = t.journal || [], groups = jrGroups(t);
+  if (!list.length) return `<div class="empty">${ICONS.road}<strong>${esc(L('Your trip journal is empty'))}</strong>${esc(L('Jot a note, pick a mood and attach your location. It stays on this device with the trip.'))}<div class="actions-row"><button class="btn" data-jr-new="1">${esc(L('+ Entry'))}</button></div></div>`;
+  return `<div class="card" style="padding:12px 14px"><div class="row" style="justify-content:space-between;gap:10px;align-items:center">
+      <div><div class="muted" style="font-size:13px">${esc(L('Journal'))}</div><div class="fuel-big">${esc(L('{0} entries · {1} days', list.length, groups.length))}</div></div>
+      <button type="button" class="btn sm ghost" id="jrShareBtn">📤 ${esc(L('Share journal'))}</button></div>
+      <div class="hint" style="margin-top:6px">🔒 ${esc(L('Saved on this device only. Use the backup export to keep it safe.'))}</div></div>` +
+    groups.map(([key, items]) => `<div class="card jr-day"><h3 class="jr-h">${esc(jrDayLabel(t, key))}</h3>${items.slice().reverse().map(x => `
+      <div class="jr-item"><div class="jr-meta"><b>${esc(jrTime(x.ts))}</b>${x.mood ? ` <span aria-hidden="true">${x.mood}</span><span class="sr-only">${esc(L((JR_MOODS.find(m => m[0] === x.mood) || [])[1] || ''))}</span>` : ''}${x.lat != null ? ` <a href="${esc(jrMapUrl(x))}" target="_blank" rel="noopener" aria-label="${esc(L('Open location in maps'))}">📍</a>` : ''}
+        <button type="button" class="link-btn" data-jr-edit="${esc(x.id)}">${esc(L('Edit'))}</button></div>
+        <div class="jr-text">${esc(x.text)}</div></div>`).join('')}</div>`).join('');
+}
+function journalText(t) {
+  const out = [`📓 ${t.name}`];
+  jrGroups(t).slice().reverse().forEach(([key, items]) => {
+    out.push('', '— ' + jrDayLabel(t, key) + ' —');
+    items.slice().reverse().forEach(x => out.push(`${jrTime(x.ts)} ${x.mood || ''} ${x.text}${x.lat != null ? ' 📍 ' + jrMapUrl(x) : ''}`.replace(/ {2,}/g, ' ').trim()));
+  });
+  return out.join('\n');
+}
+function jrNowLocal() { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); }
+function openJournalSheet(id = null) {
+  const t = trip(), x = id ? (t.journal || []).find(e => e.id === id) : null;
+  editingJrId = x ? x.id : null;
+  $('jrSheetTitle').textContent = x ? L('Edit journal entry') : L('New journal entry');
+  $('jrText').value = x ? x.text : '';
+  $('jrWhen').value = x ? (() => { const d = new Date(x.ts); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); })() : jrNowLocal();
+  const cur = x ? x.mood : '';
+  $('jrMoods').innerHTML = JR_MOODS.map(m => pill('radio', 'jrMood', m[0], `${m[0]} ${esc(L(m[1]))}`, m[0] === cur)).join('');
+  $('jrPos').checked = x ? x.lat != null : true;
+  $('jrPosHint').textContent = x && x.lat != null ? L('Keeps the saved location. Untick to remove it.') : '';
+  $('jrDelete').hidden = !x;
+  $('jrSave').disabled = false;
+  $('jrSheet').showModal();
+  if (!x) setTimeout(() => $('jrText').focus(), 50);
+}
+$('jrForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = trip();
+  const text = $('jrText').value.trim().slice(0, 600), mood = document.querySelector('#jrMoods input:checked')?.value || '';
+  if (!text && !mood) { toast('Write a note or pick a mood'); $('jrText').focus(); return; }
+  const when = new Date($('jrWhen').value), ts = isFinite(when) ? when.getTime() : Date.now();
+  const old = editingJrId ? (t.journal || []).find(x => x.id === editingJrId) : null;
+  const finish = pos => {
+    const entry = {id: old ? old.id : uid(), ts, text, mood, ...(pos ? {lat: pos.lat, lng: pos.lng} : {})};
+    t.journal = t.journal || [];
+    if (old) Object.keys(old).forEach(k => delete old[k]), Object.assign(old, entry); else t.journal.push(entry);
+    $('jrSheet').close(); render(true); toast(old ? 'Changes saved' : 'Entry saved');
+  };
+  if (!$('jrPos').checked) return finish(null);
+  if (old && old.lat != null) return finish({lat: old.lat, lng: old.lng});
+  $('jrSave').disabled = true; toast('Getting your location...');
+  getPos(p => finish(p));
+});
+$('jrDelete').addEventListener('click', () => {
+  const t = trip(), id = editingJrId, cur = (t.journal || []).find(x => x.id === id);
+  if (!cur) return;
+  t.journal = t.journal.filter(x => x.id !== id); $('jrSheet').close(); render(true);
+  toastUndo('Entry deleted', () => { t.journal.push(cur); render(true); });
+});
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-jr-new]')) { openJournalSheet(); return; }
+  const ed = e.target.closest('[data-jr-edit]'); if (ed) { openJournalSheet(ed.dataset.jrEdit); return; }
+  if (e.target.closest('#jrShareBtn')) shareText(journalText(trip()));
+});
+
 /* ---------- Solo trip tools. Stored ONLY on this device (never synced): solo mode, daily budget, emergency card, safety check-in ---------- */
 const SOLO_KEY = 'ride-ledger-solo';
 const CI_MINS = [30, 60, 120, 180, 240];
@@ -6944,7 +7121,7 @@ document.addEventListener('submit', e => {
 });
 
 /* ---------- v7.13: App Settings tab, Dark mode, Fuel threshold, Full Backup & Force Update ---------- */
-const APP_VERSION = 'v7.23.1';
+const APP_VERSION = 'v7.24.0';
 const THEME_KEY = 'ride-ledger-theme';
 const PALETTE_KEY = 'ride-ledger-palette';
 const PALETTES = {
