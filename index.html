@@ -959,6 +959,7 @@
   .qr-acct{font-weight:700;color:var(--ink);font-size:17px;letter-spacing:.03em}
   .wx-tag{display:none;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:#E8F1FB;color:#1F4E8C}
   .wx-tag.on{display:inline-flex}
+  .wx-tag.wx-rain{background:#FDE8E8;color:#B42318}
   .photo-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .photo-row img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1.5px solid var(--line);cursor:zoom-in;background:#fff}
   .photo-row label.btn{cursor:pointer}
@@ -1102,6 +1103,7 @@
   html[data-theme="dark"] .seg button[aria-selected="true"]{color:#FFB02E;background:#2A2545}
   html[data-theme="dark"] .map-btn{background:#2E2650;color:#D8B4FE}
   html[data-theme="dark"] .wx-tag{background:#1E2E4A;color:#93C5FD}
+  html[data-theme="dark"] .wx-tag.wx-rain{background:#3A1D24;color:#FCA5A5}
   html[data-theme="dark"] .fuel-warn{background:#3A1D24;color:#FCA5A5;border-color:#7F1D1D}
   html[data-theme="dark"] .adhoc-box,html[data-theme="dark"] .rail .stop-row.adhoc{background:linear-gradient(90deg,#332128,var(--card) 75%)}
   html[data-theme="dark"] .trip-opt[aria-current="true"]{background:#2D2345}
@@ -1626,6 +1628,28 @@
   <div class="sheet-body" id="installBody"></div>
 </dialog>
 
+<!-- Paste an itinerary (text or AI JSON) -->
+<dialog class="sheet" id="itSheet" aria-labelledby="itSheetTitle">
+  <form id="itForm" method="dialog">
+    <div class="sheet-head">
+      <h2 id="itSheetTitle">Paste itinerary</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="hint" style="margin-bottom:8px">Paste plain text (lines like "Day 1", "06:30 Fuel up, 40km", "18:00 Homestay 1.8tr") or the JSON from an AI.</div>
+      <textarea class="input" id="itText" rows="9" placeholder="Day 1&#10;06:30 Meet up, fill the tank&#10;11:30 Lunch in Tuyen Quang (+165km)&#10;18:00 Homestay Yen Minh 1.8tr" aria-label="Itinerary text"></textarea>
+      <div class="hint" id="itPreview" style="margin:8px 0" aria-live="polite"></div>
+      <label class="pill" id="itReplaceRow" hidden><input type="checkbox" id="itReplace"><span>Replace the current route</span></label>
+      <div class="stack" style="margin-top:10px">
+        <button class="btn block" type="submit" id="itSubmit" disabled>Add to route</button>
+        <button class="btn ghost block" type="button" id="itPromptBtn">Copy the AI prompt (for infographics)</button>
+      </div>
+      <div class="hint" style="margin-top:8px">Have an infographic? Send it to an AI chat together with the copied prompt, then paste its answer here.</div>
+    </div>
+  </form>
+</dialog>
+
 <!-- Journal entry sheet -->
 <dialog class="sheet" id="jrSheet" aria-labelledby="jrSheetTitle">
   <form id="jrForm" method="dialog">
@@ -1713,6 +1737,29 @@ var qrcode=(function(){var P=function(x,w){var g=236,l=17,n=x,s=O[w],t=null,r=0,
 const LANG_KEY = 'ride-ledger-lang';
 const DEFAULT_TRIP = 'Nomad Republic';
 const VI = {
+"Fuel economy": "Mức tiêu hao xăng",
+"fill-ups": "lần đổ",
+"Journal · {0} notes": "Nhật ký · {0} ghi chú",
+"Rain likely, pack your rain gear": "Khả năng mưa cao, nhớ mang đồ đi mưa",
+"Paste itinerary": "Dán lịch trình",
+"Paste plain text (lines like \"Day 1\", \"06:30 Fuel up, 40km\", \"18:00 Homestay 1.8tr\") or the JSON from an AI.": "Dán văn bản (các dòng như \"Ngày 1\", \"06:30 Đổ xăng, 40km\", \"18:00 Homestay 1.8tr\") hoặc JSON do AI trả về.",
+"Could not find any stops. Try the AI prompt below.": "Không tìm thấy điểm dừng nào. Thử dùng câu lệnh AI bên dưới.",
+"Found {0} stops, {1} plan items over {2} days": "Tìm thấy {0} điểm dừng, {1} mục kế hoạch trong {2} ngày",
+"Replace the current route": "Thay thế lộ trình hiện tại",
+"Add to route": "Thêm vào lộ trình",
+"Copy the AI prompt (for infographics)": "Sao chép câu lệnh AI (cho infographic)",
+"Have an infographic? Send it to an AI chat together with the copied prompt, then paste its answer here.": "Có infographic? Gửi ảnh cho một AI cùng câu lệnh đã sao chép, rồi dán câu trả lời của nó vào đây.",
+"That itinerary is too long to import": "Lịch trình này quá dài để nhập",
+"Imported {0} stops and {1} plan items": "Đã nhập {0} điểm dừng và {1} mục kế hoạch",
+"AI prompt copied. Paste it into your AI chat together with the infographic.": "Đã sao chép câu lệnh AI. Dán vào chat AI cùng với ảnh infographic.",
+"Day": "Ngày",
+"Time": "Giờ",
+"Type": "Loại",
+"Plan item": "Mục kế hoạch",
+"Place": "Địa điểm",
+"Log as expense": "Ghi thành khoản chi",
+"Logged as expense": "Đã ghi vào chi tiêu",
+"\n🗓️ STAYS, FOOD & TICKETS:\n": "\n🗓️ CHỖ Ở, ĂN UỐNG & VÉ:\n",
 "Journal": "Nhật ký",
 "Edit": "Sửa",
 "+ Entry": "+ Ghi chú",
@@ -3601,10 +3648,18 @@ function routeSegHtml() {
 }
 function renderRouteView(t, totalKm, doneStops) {
   const el = $('view-route');
-  if (routeSub === 'detail') { el.innerHTML = routeSegHtml() + routeDetailHtml(t); return; }
+  if (routeSub === 'detail') { el.innerHTML = routeSegHtml() + routeDetailHtml(t); fillWeather(el); return; }
   if (routeSub === 'journal') { el.innerHTML = routeSegHtml() + journalHtml(t); return; }
   renderRouteStopsView(t, totalKm, doneStops);
   el.insertAdjacentHTML('afterbegin', routeSegHtml());
+}
+const PLAN_CAT = {stay: 'Nghỉ đêm', food: 'Ăn uống', ticket: 'Vé / Khác', other: 'Vé / Khác'};
+const planExpense = (t, p) => (t.expenses || []).find(e => e.desc === p.title && Math.round(e.amount) === Math.round(Number(p.price) || 0));
+function planExpenseBtn(t, p) {
+  if (!(Number(p.price) > 0)) return '';
+  return planExpense(t, p)
+    ? `<span class="chip-btn on" role="status">✓ ${esc(L('Logged as expense'))}</span>`
+    : `<button type="button" class="chip-btn" data-plan-exp="${esc(p.id)}">💸 ${esc(L('Log as expense'))}</button>`;
 }
 function routeDetailHtml(t) {
   const stops = t.stops || [], plans = t.plans || [], edit = canEditRoute(t);
@@ -3631,7 +3686,7 @@ function routeDetailHtml(t) {
         const s = it.x, k = STOP_KINDS.find(z => z.id === s.kind) || STOP_KINDS[0];
         return `<div class="tl-item ${s.done ? 'done' : ''}"><div class="tl-time">${esc(s.time || '--:--')}</div><div class="tl-dot">${k.svg}</div>
           <div class="tl-body" data-edit-stop="${esc(s.id)}"><div class="tl-title">${esc(s.title)}${s.done ? ' ✓' : ''}</div>
-          <div class="tl-sub">${[s.km ? '+' + Number(s.km) + ' km' : '', s.note].filter(Boolean).map(esc).join(' · ')}</div></div>${mapLink(s.place)}</div>`;
+          <div class="tl-sub">${[s.km ? '+' + Number(s.km) + ' km' : '', s.note].filter(Boolean).map(esc).join(' · ')}</div>${wxTagHtml(t, s, day)}</div>${mapLink(s.place)}</div>`;
       }
       const p = it.x, k = PLAN_KINDS.find(z => z.id === p.kind) || PLAN_KINDS[3];
       const who = p.who && t.members.some(m => m.id === p.who) ? nameOf(p.who, t) : '';
@@ -3639,7 +3694,7 @@ function routeDetailHtml(t) {
       return `<div class="tl-item plan"><div class="tl-time">${esc(p.time || '--:--')}</div><div class="tl-dot plan">${k.svg}</div>
         <div class="tl-body" data-edit-plan="${esc(p.id)}"><div class="tl-title">${esc(p.title)}</div>
         <div class="tl-sub">${[esc(L(k.label)), p.price ? esc(fmt(p.price)) : '', who ? esc(L('In charge: {0}', who)) : '', p.place && !/^https?:/i.test(p.place) ? esc(p.place) : '', p.note ? esc(p.note) : ''].filter(Boolean).join(' · ')}</div>
-        <div class="tl-actions"><button type="button" class="chip-btn ${p.booked ? 'on' : ''}" data-plan-booked="${esc(p.id)}" aria-pressed="${!!p.booked}">${p.booked ? '✓ ' + esc(L('Booked')) : esc(L('Not booked'))}</button>${link ? `<a class="chip-btn" href="${esc(link)}" target="_blank" rel="noopener">🔗 ${esc(L('Open link'))}</a>` : ''}</div></div>${mapLink(p.place)}</div>`;
+        <div class="tl-actions"><button type="button" class="chip-btn ${p.booked ? 'on' : ''}" data-plan-booked="${esc(p.id)}" aria-pressed="${!!p.booked}">${p.booked ? '✓ ' + esc(L('Booked')) : esc(L('Not booked'))}</button>${link ? `<a class="chip-btn" href="${esc(link)}" target="_blank" rel="noopener">🔗 ${esc(L('Open link'))}</a>` : ''}${planExpenseBtn(t, p)}</div></div>${mapLink(p.place)}</div>`;
     };
     return `<div class="card day-card"><div class="card-head"><h2>${esc(routeDayTitle(t.startDate, day))}</h2>
       <span class="muted" style="font-size:13px">${[km ? km + ' km' : '', cost ? fmt(cost) : ''].filter(Boolean).map(esc).join(' · ')}</span></div>
@@ -3702,6 +3757,12 @@ $('planDelete').addEventListener('click', () => {
 document.addEventListener('click', e => {
   const sub = e.target.closest('[data-route-sub]');
   if (sub) { routeSub = sub.dataset.routeSub; render(true); updateFab(); return; }
+  const pe = e.target.closest('[data-plan-exp]');
+  if (pe) {
+    const t = trip(), p = (t.plans || []).find(x => x.id === pe.dataset.planExp); if (!p) return;
+    openExpense(null, {amount: p.price, desc: p.title, cat: PLAN_CAT[p.kind] || 'Vé / Khác', date: dayDateStr(t.startDate, Number(p.day) || 1) || today()});
+    return;
+  }
   const bk = e.target.closest('[data-plan-booked]');
   if (bk) {
     const t = trip(), p = (t.plans || []).find(x => x.id === bk.dataset.planBooked); if (!p) return;
@@ -3747,7 +3808,7 @@ function renderRouteStopsView(t, totalKm, doneStops) {
     <div class="card">
       <div class="card-head">
         <h2>${L('Route plan')}</h2>
-        <div class="row" style="gap:6px;flex:0 0 auto">${stops.length ? `<button class="btn sm ghost" id="sharePlanBtn">${L('Share itinerary')}</button>` : ''}${canEditRoute(t) ? `<button class="btn sm ghost" id="importKmlBtn">${L('Import My Maps')}</button>` : ''}</div>
+        <div class="row" style="gap:6px;flex:0 0 auto">${stops.length ? `<button class="btn sm ghost" id="sharePlanBtn">${L('Share itinerary')}</button>` : ''}${canEditRoute(t) ? `<button class="btn sm ghost" id="importKmlBtn">${L('Import My Maps')}</button><button class="btn sm ghost" id="importTextBtn">${L('Paste itinerary')}</button>` : ''}</div>
       </div>
       <div>
         <div>
@@ -5031,7 +5092,7 @@ function autoPairRooms(size) {
 /* ---------- Expense sheet ---------- */
 let editingId = null;
 let expWeights = {};
-function openExpense(id) {
+function openExpense(id, pre = null) {
   const t = trip();
   if (soloOn()) ensureSoloMember(t);
   if (!t.members.length) { toast('Add your crew first'); go('members'); $('memberName').focus(); return; }
@@ -5047,12 +5108,12 @@ function openExpense(id) {
   $('expSheetTitle').textContent = e ? L('Edit expense') : L('Log an expense');
   $('expSave').textContent = e ? L('Save changes') : L('Save expense');
   $('expDelete').hidden = !e || !canDeleteExpense(e, t);
-  $('expAmount').value = e ? numLoc(e.amount) : '';
-  $('expDesc').value = e ? e.desc : '';
-  $('expDate').value = e ? (e.date || '') : today();
+  $('expAmount').value = e ? numLoc(e.amount) : pre ? numLoc(pre.amount) : '';
+  $('expDesc').value = e ? e.desc : pre ? pre.desc : '';
+  $('expDate').value = e ? (e.date || '') : pre && pre.date ? pre.date : today();
   expPhoto = e && isImgData(e.photo) ? e.photo : ''; $('expPhotoFile').value = ''; refreshPhotoUi();
 
-  const curCat = e ? e.cat : 'Xăng dầu';
+  const curCat = e ? e.cat : pre && pre.cat ? pre.cat : 'Xăng dầu';
   const catList = CATS.some(c => c.name === curCat) ? CATS : [...CATS, {name: curCat, svg: catSvg(curCat)}];
   $('catPills').innerHTML = catList.map(c => pill('radio', 'cat', c.name, `${c.svg}${esc(catLabel(c.name))}`, curCat === c.name)).join('');
 
@@ -5418,6 +5479,13 @@ function fullPlanText() {
     stops.forEach(st => {
       if (st.day !== curDay) { curDay = st.day; s += `* ${routeDayTitle(t.startDate, curDay)}:\n`; }
       s += `  - ${st.time ? st.time + ' ' : ''}${st.title}${st.km ? ` (+${st.km}km)` : ''}${st.note ? ` — ${st.note}` : ''}\n`;
+    });
+  }
+  if ((t.plans || []).length) {
+    s += L('\n🗓️ STAYS, FOOD & TICKETS:\n');
+    [...t.plans].sort((a, b) => (a.day - b.day) || String(a.time || '99:99').localeCompare(String(b.time || '99:99'))).forEach(p => {
+      const k = PLAN_KINDS.find(x => x.id === p.kind);
+      s += `• ${L('Day {0}', p.day || 1)}${p.time ? ' ' + p.time : ''} · ${k ? L(k.label) : ''} · ${p.title}${p.place && !/^https?:/i.test(p.place) ? ' (' + p.place + ')' : ''}${Number(p.price) ? ' · ' + fmt(p.price) : ''} · ${p.booked ? '✅ ' + L('Booked') : '⏳ ' + L('Not booked')}\n`;
     });
   }
   if (t.rooms?.length) {
@@ -5917,6 +5985,131 @@ $('importForm').addEventListener('submit', e => {
 });
 document.addEventListener('click', e => { if (e.target.closest('#importKmlBtn')) $('kmlFile').click(); });
 
+/* ---------- Import an itinerary from pasted text or JSON (e.g. what an AI reads off an infographic) ---------- */
+const IT_PROMPT = `Read the attached itinerary (image, PDF or text) and reply with JSON only, no explanation, exactly in this shape:
+{
+  "startDate": "YYYY-MM-DD or empty",
+  "days": [{"day": 1, "start": "06:30"}],
+  "stops": [{"day": 1, "time": "06:30", "title": "short name", "place": "place name", "km": 0, "kind": "run|fuel|food|check|sleep", "note": ""}],
+  "plans": [{"day": 1, "time": "18:00", "kind": "stay|food|ticket|other", "title": "name", "place": "", "price": 0, "booked": false, "note": ""}]
+}
+Rules: "stops" are places on the riding route in order (km = distance from the previous stop, 0 if unknown; kind: run = ride, fuel = petrol, food = meal or coffee, check = pass or viewpoint, sleep = overnight). "plans" are paid or booked items (stays, restaurants, tickets) with price in VND as a number. Use 24h time HH:MM or "". Keep the original language of the names. Do not invent anything that is not in the source.`;
+const IT_STOP_KINDS = ['run', 'fuel', 'food', 'check', 'sleep'];
+const itTime = v => { const m = /^\s*(\d{1,2})\s*[:hH]\s*(\d{2})?\s*$/.exec(String(v == null ? '' : v)); if (!m) return ''; const h = +m[1], mi = +(m[2] || 0); return h < 24 && mi < 60 ? String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0') : ''; };
+const itNum = v => { const n = Number(String(v == null ? '' : v).replace(/[^\d.]/g, '')); return isFinite(n) ? n : 0; };
+const itDay = v => { const d = Math.round(Number(v)); return d >= 1 && d <= 60 ? d : 1; };
+function itPlanKind(title) {
+  const s = String(title || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+  if (/(homestay|hotel|resort|hostel|nha nghi|khach san|motel|villa|bungalow|\bstay\b|luu tru)/.test(s)) return 'stay';
+  if (/(\bve\b|ticket|tham quan|entrance|tour)/.test(s)) return 'ticket';
+  if (/(an |com|pho|bun|lau|nha hang|quan|restaurant|breakfast|lunch|dinner|bua|food|cafe|coffee)/.test(s)) return 'food';
+  return 'other';
+}
+function itPrice(str) {
+  const m = /(\d[\d.,]*)\s*(k|tr|triệu|trieu|m|đ|d|vnd|vnđ|₫)\b/i.exec(str);
+  if (!m) return null;
+  let n = Number(m[1].replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.'));
+  const u = m[2].toLowerCase();
+  if (u === 'k') n *= 1e3; else if (u === 'tr' || u === 'triệu' || u === 'trieu' || u === 'm') n *= 1e6;
+  return isFinite(n) && n > 0 ? Math.round(n) : null;
+}
+function itFromJson(raw) {
+  const out = {stops: [], plans: [], days: [], startDate: ''};
+  const obj = Array.isArray(raw) ? {stops: raw} : raw;
+  if (!obj || typeof obj !== 'object') return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(obj.startDate || '')) out.startDate = obj.startDate;
+  (Array.isArray(obj.days) ? obj.days : []).forEach(d => { const st = itTime(d && d.start); if (st) out.days.push({day: itDay(d.day), start: st}); });
+  (Array.isArray(obj.stops) ? obj.stops : []).forEach(x => {
+    if (!x || typeof x !== 'object') return;
+    const title = String(x.title || x.name || '').trim(); if (!title) return;
+    const kind = String(x.kind || x.type || '').toLowerCase();
+    out.stops.push({day: itDay(x.day), time: itTime(x.time || x.at), title, place: String(x.place || x.location || '').trim(), km: itNum(x.km || x.distance), kind: IT_STOP_KINDS.includes(kind) ? kind : guessKind(title), note: String(x.note || x.notes || '').trim()});
+  });
+  (Array.isArray(obj.plans) ? obj.plans : []).forEach(x => {
+    if (!x || typeof x !== 'object') return;
+    const title = String(x.title || x.name || '').trim(); if (!title) return;
+    const kind = String(x.kind || x.type || '').toLowerCase();
+    out.plans.push({day: itDay(x.day), time: itTime(x.time || x.at), title, place: String(x.place || x.location || '').trim(), price: itNum(x.price), booked: !!x.booked, kind: PLAN_KINDS.some(k => k.id === kind) ? kind : itPlanKind(title), note: String(x.note || x.notes || '').trim()});
+  });
+  return out.stops.length || out.plans.length ? out : null;
+}
+function itFromText(text) {
+  const out = {stops: [], plans: [], days: [], startDate: ''};
+  let day = 1, sawDay = false;
+  String(text).split(/\r?\n/).forEach(line0 => {
+    const line = line0.replace(/^[\s•*\-–—·▪►>\u2022]+/, '').trim();
+    if (!line) return;
+    const dh = /^(?:ngày|ngay|day|d)\s*(\d{1,2})\b\s*[:.\-–—)]?\s*(.*)$/i.exec(line);
+    if (dh && !/^\d{1,2}\s*[:hH]/.test(line)) { day = itDay(dh[1]); sawDay = true; return; }
+    const tm = /^(\d{1,2}\s*[:hH]\s*\d{0,2})\s*[:.\-–—)]?\s*(.*)$/.exec(line);
+    const time = tm ? itTime(tm[1].replace(/\s+/g, '')) : '';
+    let rest = tm ? tm[2] : line;
+    if (!rest || (!tm && rest.length < 3)) return;
+    const km = /(\d+(?:[.,]\d+)?)\s*km\b/i.exec(rest);
+    const price = itPrice(rest);
+    let title = rest.replace(/\(?\s*[+~]?\d+(?:[.,]\d+)?\s*km\b\s*\)?/ig, '').replace(/\(?\s*\d[\d.,]*\s*(?:k|tr|triệu|trieu|m|đ|d|vnd|vnđ|₫)\b\s*\)?/ig, '').replace(/\s{2,}/g, ' ').replace(/[\s,;:\-–—(]+$/g, '').trim();
+    if (!title) return;
+    if (price) out.plans.push({day, time, title: title.slice(0, 160), place: '', price, booked: false, kind: itPlanKind(title), note: ''});
+    else out.stops.push({day, time, title: title.slice(0, 160), place: '', km: km ? Math.round(Number(km[1].replace(',', '.'))) : 0, kind: guessKind(title), note: ''});
+  });
+  return out.stops.length || out.plans.length ? out : null;
+}
+function parseItinerary(text) {
+  const src = String(text || '').trim();
+  if (!src) return null;
+  const clean = src.replace(/```(?:json)?/gi, '');
+  const a = Math.min(...['{', '['].map(c => { const i = clean.indexOf(c); return i < 0 ? Infinity : i; }));
+  const b = Math.max(clean.lastIndexOf('}'), clean.lastIndexOf(']'));
+  if (isFinite(a) && b > a) { try { const r = itFromJson(JSON.parse(clean.slice(a, b + 1))); if (r) return r; } catch {} }
+  return itFromText(src);
+}
+let pendingIt = null;
+function itRefresh() {
+  const t = trip(), r = parseItinerary($('itText').value);
+  pendingIt = r;
+  const prev = $('itPreview');
+  $('itSubmit').disabled = !r;
+  if (!r) { prev.textContent = $('itText').value.trim() ? L('Could not find any stops. Try the AI prompt below.') : ''; return; }
+  const days = new Set([...r.stops, ...r.plans].map(x => x.day)).size;
+  const dup = (t.stops || []).length > 0;
+  $('itReplaceRow').hidden = !dup;
+  prev.innerHTML = `<b>${esc(L('Found {0} stops, {1} plan items over {2} days', r.stops.length, r.plans.length, days))}</b><br>` +
+    [...r.stops.slice(0, 4).map(x => `${x.time || '--:--'} ${x.title}${x.km ? ' (+' + x.km + 'km)' : ''}`), ...r.plans.slice(0, 3).map(x => `💸 ${x.title}${x.price ? ' · ' + fmt(x.price) : ''}`)].map(esc).join('<br>') + (r.stops.length + r.plans.length > 7 ? '<br>…' : '');
+}
+function openItinerarySheet() {
+  if (!canEditRoute(trip())) { toast(NO_EDIT_MSG); return; }
+  $('itText').value = ''; $('itPreview').textContent = ''; $('itSubmit').disabled = true; $('itReplaceRow').hidden = true; $('itReplace').checked = false; pendingIt = null;
+  $('itSheet').showModal();
+}
+$('itText').addEventListener('input', itRefresh);
+$('itForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = trip(), r = pendingIt;
+  if (!r || !canEditRoute(t)) return;
+  const replace = (t.stops || []).length > 0 && $('itReplace').checked;
+  if (r.stops.length > 200 || r.plans.length > 150) { toast('That itinerary is too long to import'); return; }
+  const now = Date.now(); let k = 0;
+  const stops = r.stops.map(x => ({id: uid(), done: false, created: now + k++, day: x.day, time: x.time, title: x.title.slice(0, 160), place: x.place.slice(0, 300), km: Math.min(50000, x.km), kind: x.kind, note: x.note.slice(0, 300)}));
+  const plans = r.plans.map(x => ({id: uid(), created: now + k++, day: x.day, time: x.time, kind: x.kind, title: x.title.slice(0, 160), place: x.place.slice(0, 300), price: Math.min(1e10, x.price), booked: x.booked, who: '', link: '', note: x.note.slice(0, 300)}));
+  const oldStops = replace ? t.stops.map(x => x.id) : [], oldDays = replace ? (t.days || []).map(x => x.day) : [], oldPlans = replace ? (t.plans || []).map(x => x.id) : [];
+  if (replace) { t.stops = []; t.days = []; t.plans = []; }
+  t.stops.push(...stops); t.plans = (t.plans || []).concat(plans);
+  const dayDocs = [];
+  r.days.forEach(d => { t.days = (t.days || []).filter(x => Number(x.day) !== d.day); const o = {day: d.day, start: d.start}; t.days.push(o); dayDocs.push(o); });
+  if (r.startDate && !t.startDate) { t.startDate = r.startDate; scheduleMetaPush(t); }
+  $('itSheet').close(); render(true); go('route');
+  toast(L('Imported {0} stops and {1} plan items', stops.length, plans.length));
+  if (fb && t.code) {
+    if (replace) { deleteRouteDocs(t, oldStops, oldDays); for (let i = 0; i < oldPlans.length; i += 400) { const b = fb.writeBatch(fb.db); oldPlans.slice(i, i + 400).forEach(id => b.delete(fb.doc(fb.db, 'trips', t.code, 'plans', id))); b.commit(); } }
+    const docs = [...stops.map(s => [fb.doc(fb.db, 'trips', t.code, 'stops', s.id), cleanStopDoc(s)]), ...plans.map(p => [fb.doc(fb.db, 'trips', t.code, 'plans', p.id), cleanPlanDoc(p)]), ...dayDocs.map(d => [fb.doc(fb.db, 'trips', t.code, 'days', String(d.day)), cleanDayDoc(d)])];
+    for (let i = 0; i < docs.length; i += 400) { const b = fb.writeBatch(fb.db); docs.slice(i, i + 400).forEach(([ref, d]) => b.set(ref, d)); b.commit(); }
+  }
+});
+document.addEventListener('click', e => {
+  if (e.target.closest('#importTextBtn')) { openItinerarySheet(); return; }
+  if (e.target.closest('#itPromptBtn')) { navigator.clipboard?.writeText(IT_PROMPT).then(() => toast('AI prompt copied. Paste it into your AI chat together with the infographic.'), () => askText(L('Copy this text:'), IT_PROMPT)); return; }
+});
+
 /* ---------- Language switch (EN / VI) ---------- */
 const STATIC_SKIP = '#tripTitle,#syncLabel,#gaugeRouteLbl,#gaugeRouteVal,#gaugeTotalLbl,#gaugeTotal,#gaugePerLbl,#gaugePer,#amountPreview,#deleteTripBtn,' +
   '#daySheetTitle,#dayHint,#stopSheetTitle,#stopSave,#expSheetTitle,#expSave,#roomSheetTitle,#syncBody,#tripList,#memberList,#catPills,#payerPills,#splitPills,' +
@@ -6179,9 +6372,51 @@ function dayDateStr(startDate, day) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 function wxTagHtml(t, s, day) {
-  const c = stopCoords(s.place), date = dayDateStr(t.startDate, day); if (!c || !date) return '';
+  const date = dayDateStr(t.startDate, day); if (!date) return '';
   const n = Math.round((new Date(date + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 864e5);
-  return n >= 0 && n <= 15 ? `<span class="wx-tag" data-wx="${c.lat.toFixed(3)},${c.lng.toFixed(3)},${date}"></span>` : '';
+  if (!(n >= 0 && n <= 15)) return '';
+  const c = stopCoords(s.place);
+  if (c) return `<span class="wx-tag" data-wx="${c.lat.toFixed(3)},${c.lng.toFixed(3)},${date}"></span>`;
+  const q = wxQueries(s);
+  return q.length ? `<span class="wx-tag" data-wxq="${esc(q.join('|'))}" data-wxd="${date}"></span>` : '';
+}
+/* Stops without map coordinates: look the place name up (Open-Meteo geocoding, free, cached on this device) */
+const wxNorm = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
+function wxQueries(s) {
+  const place = String(s.place || '').trim();
+  if (place && !/^https?:|^[-\d.\s,]+$/i.test(place)) return [place.slice(0, 60)];
+  const w = String(s.title || '').trim().split(/\s+/).filter(Boolean);
+  if (w.length < 2) return [];
+  const out = [];
+  [3, 2].forEach(n => { if (w.length >= n) out.push(w.slice(-n).join(' ')); });
+  return [...new Set(out)];
+}
+const GEO_KEY = 'ride-ledger-geo';
+function geoCacheGet() { try { return JSON.parse(localStorage.getItem(GEO_KEY) || '{}') || {}; } catch { return {}; } }
+const geoPending = new Map();
+function wxGeocode(q) {
+  const key = wxNorm(q), cache = geoCacheGet();
+  if (key in cache) return Promise.resolve(cache[key] || null);
+  if (!geoPending.has(key)) {
+    geoPending.set(key, fetch('https://geocoding-api.open-meteo.com/v1/search?count=5&format=json&language=vi&name=' + encodeURIComponent(q))
+      .then(r => r.ok ? r.json() : null)
+      .then(j => {
+        if (!j) return undefined;
+        const hit = (j.results || []).find(x => /^(PPL|ADM|PRK|MT|PASS|LK|ISL)/.test(x.feature_code || '') && wxNorm(x.name) === key) || null;
+        const val = hit ? [hit.latitude, hit.longitude] : 0;
+        const c = geoCacheGet(); c[key] = val;
+        const keys = Object.keys(c); if (keys.length > 300) keys.slice(0, keys.length - 300).forEach(k => delete c[k]);
+        try { localStorage.setItem(GEO_KEY, JSON.stringify(c)); } catch {}
+        return val || null;
+      })
+      .catch(() => undefined)
+      .then(v => { geoPending.delete(key); return v; }));
+  }
+  return geoPending.get(key).then(v => v || null);
+}
+async function wxResolve(queries) {
+  for (const q of queries) { const g = await wxGeocode(q); if (g) return g; }
+  return null;
 }
 const wxCache = new Map();
 function wxLoad(lat, lng, date) {
@@ -6196,14 +6431,19 @@ function wxLoad(lat, lng, date) {
   return wxCache.get(key);
 }
 const wxIcon = c => c === 0 ? '☀️' : c <= 2 ? '🌤️' : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c <= 57 ? '🌦️' : c <= 67 ? '🌧️' : c <= 77 ? '❄️' : c <= 82 ? '🌧️' : c <= 86 ? '❄️' : '⛈️';
+function wxShow(el, w) {
+  if (!w || !el.isConnected || w.hi == null || w.lo == null) return;
+  el.textContent = `${wxIcon(w.code)} ${Math.round(w.lo)}–${Math.round(w.hi)}°` + (w.rain >= 30 ? ` · 💧${Math.round(w.rain)}%` : '');
+  if (w.rain >= 60) { el.classList.add('wx-rain'); el.title = L('Rain likely, pack your rain gear'); el.textContent += ' ☔'; }
+  el.classList.add('on');
+}
 function fillWeather(root) {
   root.querySelectorAll('.wx-tag[data-wx]').forEach(el => {
     const [lat, lng, date] = el.dataset.wx.split(',');
-    wxLoad(+lat, +lng, date).then(w => {
-      if (!w || !el.isConnected || w.hi == null || w.lo == null) return;
-      el.textContent = `${wxIcon(w.code)} ${Math.round(w.lo)}–${Math.round(w.hi)}°` + (w.rain >= 30 ? ` · 💧${Math.round(w.rain)}%` : '');
-      el.classList.add('on');
-    });
+    wxLoad(+lat, +lng, date).then(w => wxShow(el, w));
+  });
+  root.querySelectorAll('.wx-tag[data-wxq]').forEach(el => {
+    wxResolve(el.dataset.wxq.split('|')).then(g => g ? wxLoad(g[0], g[1], el.dataset.wxd).then(w => wxShow(el, w)) : null);
   });
 }
 
@@ -6215,10 +6455,17 @@ async function makeCard(kind) {
   const logo = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = 'icons/logo-emblem.png'; });
   const W = 1080, P = 64, HEAD = 400, FOOT = 150;
   const tr = kind === 'settle' ? settle(calc.bal) : [];
+  const recapExtra = [];
+  if (kind !== 'settle') {
+    const fst = fuelStats(t), fkm = fst.reduce((a, x) => a + x.km, 0), fl = fst.reduce((a, x) => a + x.liters, 0);
+    if (fkm > 0 && fl > 0) recapExtra.push([L('Fuel economy'), `${(fl / fkm * 100).toFixed(1)} L/100 km · ${fst.reduce((a, x) => a + x.fills, 0)} ${L('fill-ups')}`]);
+    const jr = (t.journal || []).slice().sort((a, b) => b.ts - a.ts);
+    if (jr.length) recapExtra.push([L('Journal · {0} notes', jr.length), `${jr[0].mood ? jr[0].mood + ' ' : ''}${(jr[0].text || '').split('\n')[0]}`.trim() || '-']);
+  }
   const shown = tr.slice(0, 10), more = tr.length - shown.length;
   const H = kind === 'settle'
     ? HEAD + 40 + 190 + 50 + 70 + (shown.length ? shown.length * 108 : 130) + (more > 0 ? 70 : 0) + FOOT
-    : HEAD + 40 + 3 * 214 + 30 + 2 * 120 + FOOT;
+    : HEAD + 40 + 3 * 214 + 30 + (2 + recapExtra.length) * 120 + FOOT;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d');
   const font = (w, sz) => `${w} ${sz}px "Barlow Condensed","Be Vietnam Pro","Segoe UI",system-ui,sans-serif`;
@@ -6287,6 +6534,7 @@ async function makeCard(kind) {
     };
     line(y, L('Biggest spend'), topCat ? `${catLabel(topCat[0])} · ${fmt(topCat[1])} (${Math.round(topCat[1] / Math.max(1, calc.total) * 100)}%)` : '-');
     line(y + 120, L('Most paid out of pocket'), topPayer ? `${nameOf(topPayer[0], t)} · ${fmt(topPayer[1])}` : '-');
+    recapExtra.forEach((x, i) => line(y + 240 + i * 120, x[0], x[1]));
   }
   ctx.fillStyle = '#6A6378'; ctx.font = font(500, 30); ctx.textAlign = 'center';
   ctx.fillText((t.code ? t.code + '  ·  ' : '') + 'rideledger.pages.dev', W / 2, H - 70);
@@ -6467,6 +6715,14 @@ function buildCsv(t) {
       (e.split || []).map(id => nameOf(id, t)).join(' / '),
       Array.isArray(e.weights) ? (e.split || []).map(id => nameOf(id, t) + ' x' + (wm[id] || 1)).join(' / ') : '', e.liters || '', e.odo || '']));
   });
+  if ((t.plans || []).length) {
+    L2.push('');
+    L2.push(row([L('Day'), L('Time'), L('Type'), L('Plan item'), L('Place'), L('Amount'), L('Booked')]));
+    [...t.plans].sort((a, b) => (a.day - b.day) || String(a.time || '99:99').localeCompare(String(b.time || '99:99'))).forEach(p => {
+      const k = PLAN_KINDS.find(x => x.id === p.kind);
+      L2.push(row([p.day || 1, p.time || '', k ? L(k.label) : '', p.title, p.place || '', Math.round(Number(p.price) || 0), p.booked ? L('Booked') : L('Not booked')]));
+    });
+  }
   L2.push('');
   L2.push(row([L('Balance per rider'), L('Paid out'), L('Cost share'), L('Net balance')]));
   crewOrder(t).forEach(m => { const b = c.bal[m.id]; if (b) L2.push(row([m.name, Math.round(b.paid), Math.round(b.share), Math.round(b.paid - b.share)])); });
@@ -7121,7 +7377,7 @@ document.addEventListener('submit', e => {
 });
 
 /* ---------- v7.13: App Settings tab, Dark mode, Fuel threshold, Full Backup & Force Update ---------- */
-const APP_VERSION = 'v7.24.0';
+const APP_VERSION = 'v7.25.0';
 const THEME_KEY = 'ride-ledger-theme';
 const PALETTE_KEY = 'ride-ledger-palette';
 const PALETTES = {
