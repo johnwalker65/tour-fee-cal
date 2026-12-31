@@ -958,6 +958,9 @@
   .qr-meta{font-size:13px;color:var(--muted);margin-top:8px}
   .qr-acct{font-weight:700;color:var(--ink);font-size:17px;letter-spacing:.03em}
   .wx-tag{display:none;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:#E8F1FB;color:#1F4E8C}
+  .card-sum{cursor:pointer;list-style:none;min-height:44px;display:flex;align-items:center}
+  .card-sum::-webkit-details-marker{display:none}
+  .fx-sub{display:block;font-size:11px;font-weight:600;opacity:.7;text-align:right}
   .wx-tag.on{display:inline-flex}
   .wx-tag.wx-rain{background:#FDE8E8;color:#B42318}
   .photo-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -1253,6 +1256,14 @@
         <input class="input amount-input" id="expAmount" inputmode="decimal" placeholder="0" autocomplete="off" enterkeyhint="next">
         <div class="preview" id="amountPreview">Shortcuts work: 150k, 1.5m</div>
       </div>
+      <details class="field share-box" id="fxBox">
+        <summary id="fxSummary">Foreign currency (optional)</summary>
+        <div class="row" style="margin-top:8px;gap:8px">
+          <select class="input" id="expCur" aria-label="Currency" style="max-width:58%"><option value="">VND ₫</option></select>
+          <input class="input grow" id="expRate" inputmode="decimal" autocomplete="off" hidden aria-label="Exchange rate in dong per 1 unit" placeholder="₫ / 1">
+        </div>
+        <div class="hint" id="fxHint" style="margin-top:6px">Pick a currency, type the amount above in that currency and the rate converts it to dong. Rates come from Vietcombank (selling rate) and you can edit them.</div>
+      </details>
       <div class="field">
         <label for="expDesc">What was it for</label>
         <input class="input" id="expDesc" placeholder="e.g. Fuel at the pass, hotpot dinner..." autocomplete="off" enterkeyhint="done">
@@ -1628,6 +1639,22 @@
   <div class="sheet-body" id="installBody"></div>
 </dialog>
 
+<!-- Gear packs -->
+<dialog class="sheet" id="packSheet" aria-labelledby="packSheetTitle">
+  <form id="packForm" method="dialog">
+    <div class="sheet-head">
+      <h2 id="packSheetTitle">Checklist packs</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="hint" style="margin-bottom:8px">Tick the packs you want. Items already on your list are skipped.</div>
+      <div class="pills" id="packPills" style="flex-direction:column;align-items:stretch"></div>
+      <div class="stack" style="margin-top:12px"><button class="btn block" type="submit">Add to checklist</button></div>
+    </div>
+  </form>
+</dialog>
+
 <!-- Paste an itinerary (text or AI JSON) -->
 <dialog class="sheet" id="itSheet" aria-labelledby="itSheetTitle">
   <form id="itForm" method="dialog">
@@ -1737,6 +1764,39 @@ var qrcode=(function(){var P=function(x,w){var g=236,l=17,n=x,s=O[w],t=null,r=0,
 const LANG_KEY = 'ride-ledger-lang';
 const DEFAULT_TRIP = 'Nomad Republic';
 const VI = {
+"Tap <b>+ Checklist packs</b> above to load ready-made lists (biker basics, bike check, mountain, rain, camping, papers) and assign who carries what.": "Bấm <b>+ Gói đồ mẫu</b> ở trên để nạp danh sách có sẵn (đồ nghề, kiểm tra xe, đèo núi, đi mưa, cắm trại, giấy tờ) rồi phân ai mang gì.",
+"Checklist packs": "Gói đồ mẫu",
+"Tick the packs you want. Items already on your list are skipped.": "Chọn các gói muốn thêm. Món nào đã có trong danh sách sẽ được bỏ qua.",
+"Add to checklist": "Thêm vào danh sách",
+"Pick at least one pack": "Chọn ít nhất một gói",
+"Everything in these packs is already on your list": "Mọi món trong các gói này đã có trong danh sách",
+"Added {0} items": "Đã thêm {0} món",
+"🔧 Bike check: {0} days to go": "🔧 Kiểm tra xe: còn {0} ngày",
+"🔧 Bike check before you ride today": "🔧 Kiểm tra xe trước khi đi hôm nay",
+"{0} items on the bike checklist are not done yet.": "Còn {0} mục kiểm tra xe chưa xong.",
+"You have no bike checklist yet. Add one in one tap.": "Chưa có danh sách kiểm tra xe. Thêm nhanh bằng một chạm.",
+"Open checklist": "Mở danh sách",
+"Add bike check": "Thêm mục kiểm tra xe",
+"Later": "Để sau",
+"Foreign currency (optional)": "Ngoại tệ (tuỳ chọn)",
+"Foreign currency: {0}": "Ngoại tệ: {0}",
+"Pick a currency, type the amount above in that currency and the rate converts it to dong. Rates come from Vietcombank (selling rate) and you can edit them.": "Chọn loại tiền, nhập số tiền ở trên theo loại tiền đó, tỉ giá sẽ quy ra đồng. Tỉ giá lấy từ Vietcombank (giá bán) và sửa được.",
+"Vietcombank rate {0}": "Tỉ giá Vietcombank {0}",
+"No bank rate for {0}, type the rate: how many dong for 1 {0}.": "Không có tỉ giá ngân hàng cho {0}, hãy nhập tỉ giá: 1 {0} bằng bao nhiêu đồng.",
+"Amount in {0}": "Số tiền bằng {0}",
+"Enter the exchange rate": "Nhập tỉ giá",
+"Other code…": "Mã khác…",
+"Currency code (3 letters, e.g. LAK)": "Mã tiền tệ (3 chữ cái, vd LAK)",
+"Settle up by day (optional)": "Chốt tiền theo ngày (tuỳ chọn)",
+"Not required. Use it on days you want to square up early. Payments you mark here are subtracted from the final transfers. Costs paid from the group fund are left out.": "Không bắt buộc. Dùng cho những ngày muốn chốt sớm. Khoản đã trả ghi ở đây sẽ được trừ khỏi quyết toán cuối. Các khoản chi từ quỹ chung không tính ở đây.",
+"Spent this day: {0}": "Chi trong ngày: {0}",
+"This day is square.": "Ngày này đã cân bằng.",
+"Share this day": "Chia sẻ ngày này",
+"Mark as paid": "Đã trả",
+"🏍️ {0}: settle up for {1}\n": "🏍️ {0}: chốt tiền {1}\n",
+"Settle up {0}": "Trả nợ {0}",
+"Record that {0} paid {1} to {2}?": "Ghi nhận {0} đã trả {1} cho {2}?",
+"Payment recorded": "Đã ghi khoản thanh toán",
 "Fuel economy": "Mức tiêu hao xăng",
 "fill-ups": "lần đổ",
 "Journal · {0} notes": "Nhật ký · {0} ghi chú",
@@ -2289,7 +2349,7 @@ const VI = {
  "Each rider checks their own": "Mỗi xe tự kiểm tra",
  "Remove this item": "Xoá mục này",
  "Add gear / to-do": "Thêm đồ / việc cần làm",
- "+ Biker preset": "+ Bộ đồ biker",
+ "+ Checklist packs": "+ Gói đồ mẫu",
  "e.g. Tire repair kit, Rain jacket, Check the chain...": "Ví dụ: Bộ vá lốp, Áo mưa, Kiểm tra sên...",
  "Each bike prepares its own": "Mỗi xe tự chuẩn bị",
  "Gear group": "Nhóm đồ",
@@ -2297,7 +2357,6 @@ const VI = {
  "Unassigned": "Chưa phân",
  "{0} brings it": "{0} mang",
  "The gear checklist is empty": "Danh sách đồ đang trống",
- "Tap <b>+ Biker preset</b> above to load 8 essentials (tire repair, electric pump, first aid, oil and brakes...) and assign who carries what.": "Bấm <b>+ Bộ đồ biker</b> ở trên để nạp 8 món cần thiết (vá lốp, bơm điện, y tế, nhớt và phanh...) rồi phân ai mang gì.",
  "Pair up / group by room": "Chia cặp / xếp theo phòng",
  "+ Add room": "+ Thêm phòng",
  "Plan who shares a room or tent so check-in at the homestay is quick.": "Sắp trước ai ở chung phòng hoặc lều để nhận phòng homestay cho nhanh.",
@@ -2713,6 +2772,27 @@ const BIKER_GEAR_PRESET = [
   {title:'Power bank + handlebar phone mount', group:'bike'}
 ];
 
+const GEAR_PACKS = [
+  {id: 'biker', name: ['Biker basics', 'Đồ nghề cơ bản'], items: BIKER_GEAR_PRESET.map(x => ({en: x.title, vi: VI[x.title] || x.title, group: x.group}))},
+  {id: 'maint', name: ['Bike check before the trip', 'Kiểm tra xe trước chuyến'], items: [
+    ['Tire pressure & tread', 'Áp suất & độ mòn lốp'], ['Engine oil level', 'Mức nhớt máy'], ['Chain: clean, lube, tension', 'Sên: vệ sinh, tra nhớt, độ căng'],
+    ['Brakes: pads & fluid', 'Phanh: má phanh & dầu'], ['Lights, horn & indicators', 'Đèn, còi, xi nhan'], ['Coolant level', 'Nước làm mát'],
+    ['Battery & fuses', 'Bình ắc quy & cầu chì'], ['Mirrors, levers & throttle', 'Gương, tay thắng, tay ga']].map(x => ({en: x[0], vi: x[1], group: 'bike'}))},
+  {id: 'mountain', name: ['Mountain passes', 'Đèo núi'], items: [
+    ['Warm layer & gloves', 'Áo ấm & găng tay', 'bike'], ['Offline maps downloaded', 'Đã tải bản đồ offline', 'bike'], ['Power bank', 'Sạc dự phòng', 'bike'],
+    ['Headlamp', 'Đèn pin đội đầu', 'team'], ['Spare fuel can', 'Can xăng dự phòng', 'team'], ['Snacks & water', 'Đồ ăn nhẹ & nước', 'team']].map(x => ({en: x[0], vi: x[1], group: x[2]}))},
+  {id: 'rain', name: ['Rainy days', 'Ngày mưa'], items: [
+    ['Rain jacket & pants', 'Áo mưa bộ', 'bike'], ['Waterproof bag covers', 'Bọc chống nước cho túi', 'bike'], ['Dry socks', 'Tất khô dự phòng', 'bike'],
+    ['Anti-fog visor spray', 'Xịt chống mờ kính', 'bike'], ['Chain lube', 'Nhớt sên', 'team']].map(x => ({en: x[0], vi: x[1], group: x[2]}))},
+  {id: 'camp', name: ['Camping', 'Cắm trại'], items: [
+    ['Tent & ground sheet', 'Lều & tấm trải', 'team'], ['Sleeping bags', 'Túi ngủ', 'bike'], ['Stove & gas', 'Bếp & gas', 'team'], ['Cooking set', 'Bộ đồ nấu', 'team'],
+    ['Water filter', 'Lọc nước', 'team'], ['Torch & batteries', 'Đèn pin & pin', 'team'], ['Trash bags', 'Túi rác', 'team']].map(x => ({en: x[0], vi: x[1], group: x[2]}))},
+  {id: 'docs', name: ['Papers & money', 'Giấy tờ & tiền'], items: [
+    ['ID card', 'CCCD', 'bike'], ['Driving licence', 'Bằng lái xe', 'bike'], ['Vehicle registration & insurance', 'Cà vẹt & bảo hiểm xe', 'bike'],
+    ['Cash & bank cards', 'Tiền mặt & thẻ ngân hàng', 'bike'], ['Passport & visa (cross-border)', 'Hộ chiếu & visa (đi nước ngoài)', 'bike'], ['Travel insurance', 'Bảo hiểm du lịch', 'bike']].map(x => ({en: x[0], vi: x[1], group: x[2]}))}
+];
+const packText = it => lang === 'vi' ? it.vi : it.en;
+
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const genRoomCode = () => {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -2942,6 +3022,7 @@ function cleanMemberDoc(m) {
     ...(Number(m.pos) > 0 ? {pos: Math.min(999, Math.round(Number(m.pos)))} : {})
   };
 }
+const fxCurClean = c => String(c || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 8);
 function cleanExpenseDoc(e) {
   const split = (Array.isArray(e.split) ? e.split : []).filter(Boolean).map(x => String(x).slice(0, 40)).slice(0, 150);
   const wm = expenseWeights(e), weights = split.map(id => wm[id] || 1);
@@ -2958,7 +3039,9 @@ function cleanExpenseDoc(e) {
     ...(weights.some(w => w !== 1) ? {weights} : {}),
     ...(e.cat === 'Xăng dầu' && Number(e.liters) > 0 && Number(e.liters) <= 200 ? {liters: Math.round(Number(e.liters) * 100) / 100} : {}),
     ...(e.cat === 'Xăng dầu' && Number(e.odo) > 0 && Number(e.odo) <= 1000000 ? {odo: Math.round(Number(e.odo))} : {}),
-    ...(e.cat === 'Xăng dầu' && e.fuelFor ? {fuelFor: String(e.fuelFor).slice(0, 40)} : {})
+    ...(e.cat === 'Xăng dầu' && e.fuelFor ? {fuelFor: String(e.fuelFor).slice(0, 40)} : {}),
+    ...(fxCurClean(e.fxCur).length >= 2 && Number(e.fxAmt) > 0 && Number(e.fxRate) > 0 ? {fxCur: fxCurClean(e.fxCur), fxAmt: Math.min(1e12, Number(e.fxAmt)), fxRate: Math.min(1e8, Number(e.fxRate))} : {}),
+    ...(e.settle ? {settle: true} : {})
   };
 }
 const PLAN_KINDS = [
@@ -3497,8 +3580,7 @@ function compute(t) {
   t.expenses.forEach(e => {
     const people = (e.split || []).filter(id => bal[id]);
     if (!people.length) return;
-    total += e.amount;
-    cats[e.cat] = (cats[e.cat] || 0) + e.amount;
+    if (!e.settle) { total += e.amount; cats[e.cat] = (cats[e.cat] || 0) + e.amount; }
     if (e.payer === FUND_ID) {
       fundSpent += e.amount;
     } else if (bal[e.payer]) {
@@ -3925,7 +4007,7 @@ function renderPrepView(t) {
       <div class="card">
         <div class="card-head">
           <h2>${L('Add gear / to-do')}</h2>
-          <button class="btn sm ghost" id="presetGearBtn">${L('+ Biker preset')}</button>
+          <button class="btn sm ghost" id="presetGearBtn">${L('+ Checklist packs')}</button>
         </div>
         <form id="gearForm">
           <div class="row" style="margin-bottom:8px">
@@ -3946,7 +4028,7 @@ function renderPrepView(t) {
       </div>
       ${gears.length
         ? renderGearGroup('team', L('Shared group gear')) + renderGearGroup('bike', L('Bike check & personal gear'))
-        : `<div class="empty">${ICONS.wrench}<strong>${L('The gear checklist is empty')}</strong>${L('Tap <b>+ Biker preset</b> above to load 8 essentials (tire repair, electric pump, first aid, oil and brakes...) and assign who carries what.')}</div>`}`;
+        : `<div class="empty">${ICONS.wrench}<strong>${L('The gear checklist is empty')}</strong>${L('Tap <b>+ Checklist packs</b> above to load ready-made lists (biker basics, bike check, mountain, rain, camping, papers) and assign who carries what.')}</div>`}`;
   } else if (prepSub === 'rooms') {
     el.innerHTML = switchHtml + `
       <div class="card">
@@ -4146,15 +4228,15 @@ function expListHtml(t, n) {
   const groups = {};
   sorted.forEach(e => (groups[e.date || ''] ||= []).push(e));
   return Object.entries(groups).map(([d, list]) => {
-    const sum = list.reduce((s, e) => s + e.amount, 0);
+    const sum = list.filter(e => !e.settle).reduce((s, e) => s + e.amount, 0);
     return `<div class="day"><span>${dayLabel(d)}</span><span>${fmt(sum)}</span></div><div class="list">${list.map(e => {
       const all = e.split.length === n;
       const isFund = e.payer === FUND_ID;
       return `<button class="item" data-edit="${esc(e.id)}">
         <span class="cat-dot" aria-hidden="true">${catSvg(e.cat)}</span>
-        <span class="item-main"><span class="item-title">${esc(e.desc)}</span>
+        <span class="item-main"><span class="item-title">${e.settle ? '🤝 ' : ''}${esc(e.desc)}</span>
         <span class="item-sub">${soloOn() && n === 1 ? esc(L('Paid by me')) : `${isFund ? L('Paid from group fund') : esc(L('{0} paid', nameOf(e.payer, t)))}, ${all ? L('split with everyone') : L('split {0} people', e.split.length)}`}${Array.isArray(e.weights) ? ' · ' + L('uneven shares') : ''}${isImgData(e.photo) ? ' 📎' : ''}</span></span>
-        <span class="item-amt">${fmt(e.amount)}</span></button>`;
+        <span class="item-amt">${fmt(e.amount)}${e.fxCur ? `<small class="fx-sub">${esc(fxNum(e.fxAmt))} ${esc(e.fxCur)}</small>` : ''}</span></button>`;
     }).join('')}</div>`;
   }).join('');
 }
@@ -4316,7 +4398,7 @@ function renderSummaryView(t, calc) {
       <div class="muted">${L('Average spend per rider')}</div>
       <div class="per">${n ? fmt(total / n) : '0₫'} <small>${L('/ rider')}</small></div>
       <div class="muted" style="margin:4px 0 12px">
-        ${L('Total spent {0} across {1} riders ({2} expenses)', fmt(total), n, t.expenses.length)}${budgetTotal > 0 ? `<br>${L('Original budget: {0} ({1})', fmt(budgetTotal), n ? fmt(budgetTotal / n) + L('/rider') : '')}` : ''}
+        ${L('Total spent {0} across {1} riders ({2} expenses)', fmt(total), n, t.expenses.filter(e => !e.settle).length)}${budgetTotal > 0 ? `<br>${L('Original budget: {0} ({1})', fmt(budgetTotal), n ? fmt(budgetTotal / n) + L('/rider') : '')}` : ''}
       </div>
       ${catEntries.map(([c, v]) => {
         const pct = total ? Math.max(4, Math.round(v / total * 100)) : 0;
@@ -4345,6 +4427,8 @@ function renderSummaryView(t, calc) {
       </div>
     </div>
 
+    ${dayCardHtml(t)}
+
     ${n ? `<div class="card"><h2>${L('Balance per rider')}</h2>${crewOrder(t).map(m => {
       const b = bal[m.id], d = b.paid - b.share;
       const isTreas = hasFund && m.id === treasId;
@@ -4358,6 +4442,61 @@ function renderSummaryView(t, calc) {
         <div class="person-sub"> ${L('Share {0} ({1})', fmt(b.share), detailParts.join(', '))}</div></div>`;
     }).join('')}</div>` :''}${fuelCardHtml(t)}`;
 }
+
+/* ---------- Optional per-day settle up ---------- */
+let dayOpen = false, dayPick = '';
+const dayKey = e => String(e.date || '').slice(0, 10);
+function dayList(t) { return [...new Set(t.expenses.filter(e => !e.settle && e.payer !== FUND_ID).map(dayKey).filter(Boolean))].sort().reverse(); }
+function dayBalances(t, date) {
+  const bal = {}; t.members.forEach(m => bal[m.id] = {paid: 0, share: 0});
+  let spent = 0;
+  t.expenses.filter(e => dayKey(e) === date && e.payer !== FUND_ID).forEach(e => {
+    const people = (e.split || []).filter(id => bal[id]); if (!people.length || !bal[e.payer]) return;
+    if (!e.settle) spent += e.amount;
+    bal[e.payer].paid += e.amount;
+    const wm = expenseWeights(e), sw = people.reduce((a, id) => a + (wm[id] || 1), 0);
+    people.forEach(id => bal[id].share += e.amount * (wm[id] || 1) / sw);
+  });
+  return {bal, spent};
+}
+function dayCardHtml(t) {
+  const days = dayList(t);
+  if (!days.length || t.members.length < 2) return '';
+  if (!days.includes(dayPick)) dayPick = days[0];
+  let body = '';
+  if (dayOpen) {
+    const {bal, spent} = dayBalances(t, dayPick), tr = settle(bal);
+    body = `<label class="field-label" for="dayPick">${esc(L('Day'))}</label>
+      <select class="input" id="dayPick">${days.map(d => `<option value="${esc(d)}" ${d === dayPick ? 'selected' : ''}>${esc(dayLabel(d))}</option>`).join('')}</select>
+      <div class="muted" style="margin:8px 0">${esc(L('Spent this day: {0}', fmt(spent)))}</div>
+      ${tr.length ? tr.map(x => `<div class="transfer-wrap"><div class="transfer"><span><b>${esc(nameOf(x.from, t))}</b><span class="verb">${L('pays')}</span><b>${esc(nameOf(x.to, t))}</b></span>
+        <span class="transfer-right"><span class="amt">${fmt(Math.round(x.amount))}</span><button type="button" class="paid-btn" data-day-pay="${esc(x.from)}|${esc(x.to)}|${Math.round(x.amount)}">${esc(L('Mark as paid'))}</button></span></div></div>`).join('')
+        : `<div class="ok">${esc(L('This day is square.'))}</div>`}
+      <div class="stack" style="margin-top:10px"><button class="btn ghost block" type="button" id="dayShareBtn">${esc(L('Share this day'))}</button></div>`;
+  }
+  return `<details class="card" id="dayCard" ${dayOpen ? 'open' : ''}><summary class="card-sum"><h2 style="display:inline">${esc(L('Settle up by day (optional)'))}</h2></summary>
+    <div class="hint" style="margin:6px 0">${esc(L('Not required. Use it on days you want to square up early. Payments you mark here are subtracted from the final transfers. Costs paid from the group fund are left out.'))}</div>${body}</details>`;
+}
+function dayShareText(t) {
+  const {bal, spent} = dayBalances(t, dayPick), tr = settle(bal);
+  let s = L('🏍️ {0}: settle up for {1}\n', t.name, dayLabel(dayPick)) + L('Spent this day: {0}', fmt(spent)) + '\n';
+  s += tr.length ? tr.map(x => `• ${nameOf(x.from, t)} → ${nameOf(x.to, t)}: ${fmt(Math.round(x.amount))}`).join('\n') : L('This day is square.');
+  return s;
+}
+function payDayTransfer(t, from, to, amount) {
+  const date = dayPick;
+  const exp = {id: uid(), ts: Date.now(), desc: L('Settle up {0}', dayLabel(date)), amount, payer: from, cat: 'Vé / Khác', split: [to], date, settle: true, ...(myUid() ? {by: myUid()} : {})};
+  t.expenses.push(exp); logHistory(t, 'add', exp, '');
+  render(true); toast('Payment recorded');
+  if (fb && t.code) fb.setDoc(fb.doc(fb.db, 'trips', t.code, 'expenses', exp.id), cleanExpenseDoc(exp));
+}
+document.addEventListener('toggle', e => { if (e.target.id === 'dayCard') { if (e.target.open === dayOpen) return; dayOpen = e.target.open; if (dayOpen) { const t = trip(); renderSummaryView(t, compute(t)); document.getElementById('dayCard').scrollIntoView({block: 'nearest'}); } } }, true);
+document.addEventListener('change', e => { if (e.target.id === 'dayPick') { dayPick = e.target.value; const t = trip(); renderSummaryView(t, compute(t)); } });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-day-pay]');
+  if (b) { const [from, to, amt] = b.dataset.dayPay.split('|'); const t = trip(); if (askOk(L('Record that {0} paid {1} to {2}?', nameOf(from, t), fmt(+amt), nameOf(to, t)))) payDayTransfer(t, from, to, +amt); return; }
+  if (e.target.closest('#dayShareBtn')) shareText(dayShareText(trip()));
+});
 
 /* ---------- Tabs & Contextual FAB ---------- */
 function updateFab() {
@@ -5093,6 +5232,60 @@ function autoPairRooms(size) {
 /* ---------- Expense sheet ---------- */
 let editingId = null;
 let expWeights = {};
+/* ---------- Foreign currency (Vietcombank rates, editable) ---------- */
+const FX_KEY = 'ride-ledger-fx', FX_EXTRA = ['LAK', 'KHR', 'MMK', 'PHP', 'TWD', 'NPR', 'MOP'];
+let fxData = null; try { fxData = JSON.parse(localStorage.getItem(FX_KEY)) || null; } catch {}
+let fxCustom = [];
+const fxNum = n => Number(n).toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US', {maximumFractionDigits: 2});
+function fxLoad() {
+  if (fxData && Date.now() - fxData.ts < 6 * 3600e3) return Promise.resolve(fxData);
+  return fetch('/api/fx').then(r => r.ok ? r.json() : null).then(j => {
+    if (j && j.rates) { fxData = {ts: Date.now(), updated: j.updated || '', rates: j.rates}; try { localStorage.setItem(FX_KEY, JSON.stringify(fxData)); } catch {} }
+    return fxData;
+  }).catch(() => fxData);
+}
+const fxRateOf = c => (fxData && fxData.rates && fxData.rates[c] && fxData.rates[c].sell) || 0;
+function parseFx(v) {
+  let s = String(v || '').trim().replace(/\s/g, '').toLowerCase(), mult = 1;
+  if (/k$/.test(s)) { mult = 1e3; s = s.slice(0, -1); }
+  if (/[.,]\d{3}([.,]\d{3})*$/.test(s) && !/[.,]\d{1,2}$/.test(s)) s = s.replace(/[.,]/g, '');
+  else s = s.replace(/,(?=\d{3}\b)/g, '').replace(',', '.');
+  const n = Number(s) * mult;
+  return isFinite(n) ? n : NaN;
+}
+function fxCurName(c) { try { return new Intl.DisplayNames([lang === 'vi' ? 'vi' : 'en'], {type: 'currency'}).of(c); } catch { return ''; } }
+function fillCurSelect(selected) {
+  const sel = $('expCur'), codes = new Set([...(fxData ? Object.keys(fxData.rates) : []), ...FX_EXTRA, ...fxCustom]);
+  codes.delete('VND'); if (selected) codes.add(selected);
+  sel.innerHTML = `<option value="">VND ₫</option>` + [...codes].sort().map(c => `<option value="${esc(c)}">${esc(c)}${fxCurName(c) && fxCurName(c) !== c ? ' · ' + esc(fxCurName(c)) : ''}</option>`).join('')
+    + `<option value="__other">${esc(L('Other code…'))}</option>`;
+  sel.value = selected || '';
+}
+function syncFxUi(setRate) {
+  const cur = $('expCur').value, rate = $('expRate');
+  rate.hidden = !cur;
+  if (cur && setRate) rate.value = fxRateOf(cur) ? String(fxRateOf(cur)) : '';
+  $('fxSummary').textContent = cur ? L('Foreign currency: {0}', cur) : L('Foreign currency (optional)');
+  const upd = fxData && fxData.updated ? L('Vietcombank rate {0}', fxData.updated) : '';
+  $('fxHint').textContent = !cur ? L('Pick a currency, type the amount above in that currency and the rate converts it to dong. Rates come from Vietcombank (selling rate) and you can edit them.')
+    : fxRateOf(cur) ? upd : L('No bank rate for {0}, type the rate: how many dong for 1 {0}.', cur);
+  document.querySelector('label[for="expAmount"]').textContent = cur ? L('Amount in {0}', cur) : L('Amount');
+}
+function expAmountVnd() {
+  const cur = $('expCur').value;
+  if (!cur) return {vnd: parseAmount($('expAmount').value), fx: null};
+  const a = parseFx($('expAmount').value), r = parseFx($('expRate').value);
+  return {vnd: a > 0 && r > 0 ? Math.round(a * r) : NaN, fx: {cur, amt: Math.round(a * 100) / 100, rate: r}, a, r};
+}
+$('expCur').addEventListener('change', () => {
+  const sel = $('expCur');
+  if (sel.value === '__other') {
+    const c = fxCurClean(askText('Currency code (3 letters, e.g. LAK)', ''));
+    if (c.length < 2) { sel.value = ''; } else { if (!fxRateOf(c)) fxCustom.push(c); fillCurSelect(c); }
+  }
+  syncFxUi(true); updatePreview();
+});
+$('expRate').addEventListener('input', updatePreview);
 function openExpense(id, pre = null) {
   const t = trip();
   if (soloOn()) ensureSoloMember(t);
@@ -5109,7 +5302,14 @@ function openExpense(id, pre = null) {
   $('expSheetTitle').textContent = e ? L('Edit expense') : L('Log an expense');
   $('expSave').textContent = e ? L('Save changes') : L('Save expense');
   $('expDelete').hidden = !e || !canDeleteExpense(e, t);
-  $('expAmount').value = e ? numLoc(e.amount) : pre ? numLoc(pre.amount) : '';
+  const lastFx = !e && !pre ? [...t.expenses].sort((a, b) => (b.ts || 0) - (a.ts || 0))[0] : null;
+  const fxc = e ? e.fxCur || '' : lastFx && lastFx.fxCur ? lastFx.fxCur : '';
+  fillCurSelect(fxc);
+  $('expAmount').value = e ? (e.fxCur ? String(e.fxAmt) : numLoc(e.amount)) : pre ? numLoc(pre.amount) : '';
+  $('expRate').value = e && e.fxCur ? String(e.fxRate) : '';
+  $('fxBox').open = !!fxc;
+  syncFxUi(!e);
+  fxLoad().then(() => { if ($('expSheet').open) { const c = $('expCur').value; fillCurSelect(c); if (c && !$('expRate').value) syncFxUi(true); else syncFxUi(false); updatePreview(); } });
   $('expDesc').value = e ? e.desc : pre ? pre.desc : '';
   $('expDate').value = e ? (e.date || '') : pre && pre.date ? pre.date : today();
   expPhoto = e && isImgData(e.photo) ? e.photo : ''; $('expPhotoFile').value = ''; refreshPhotoUi();
@@ -5136,12 +5336,18 @@ function openExpense(id, pre = null) {
 function syncFuelBox() { $('fuelBox').hidden = (document.querySelector('#catPills input:checked')?.value) !== 'Xăng dầu'; }
 document.addEventListener('change', e => { if (e.target.name === 'cat') syncFuelBox(); });
 function updatePreview() {
-  const v = $('expAmount').value, n = parseAmount(v);
-  $('amountPreview').textContent = !v ? L('Shortcuts work: 150k, 1.5m') : n > 10000000000 ? L('Maximum amount is 10 billion') : n ? '= ' + fmt(n) : L('Invalid amount');
+  const v = $('expAmount').value, cur = $('expCur').value;
+  if (cur) {
+    const x = expAmountVnd();
+    $('amountPreview').textContent = !v ? L('Amount in {0}', cur) : !(x.a > 0) ? L('Invalid amount') : !(x.r > 0) ? L('Enter the exchange rate') : x.vnd > 10000000000 ? L('Maximum amount is 10 billion') : '= ' + fmt(x.vnd) + ` (${fxNum(x.a)} ${cur} × ${fxNum(x.r)})`;
+  } else {
+    const n = parseAmount(v);
+    $('amountPreview').textContent = !v ? L('Shortcuts work: 150k, 1.5m') : n > 10000000000 ? L('Maximum amount is 10 billion') : n ? '= ' + fmt(n) : L('Invalid amount');
+  }
   renderShareRows();
 }
 function renderShareRows() {
-  const t = trip(), n = parseAmount($('expAmount').value) || 0;
+  const t = trip(), n = (expAmountVnd().vnd) || 0;
   const ids = new Set([...document.querySelectorAll('#splitPills input:checked')].map(i => i.value));
   const rows = crewOrder(t).filter(m => ids.has(m.id));
   const sum = rows.reduce((a, m) => a + (expWeights[m.id] || 1), 0) || 1;
@@ -5168,7 +5374,8 @@ $('expForm').addEventListener('submit', ev => {
   ev.preventDefault();
   const t = trip();
   if (guardEdit('exp', t.expenses, editingId, 'expSheet')) return;
-  const amount = parseAmount($('expAmount').value);
+  const xa = expAmountVnd(), amount = xa.vnd;
+  if (xa.fx && !(xa.r > 0)) { toast('Enter the exchange rate'); $('expRate').focus(); return; }
   const cat = (document.querySelector('#catPills input:checked')?.value || 'Vé / Khác').slice(0, 40);
   const payer = document.querySelector('#payerPills input:checked')?.value;
   const split = [...document.querySelectorAll('#splitPills input:checked')].map(i => i.value).slice(0, 150);
@@ -5191,6 +5398,10 @@ $('expForm').addEventListener('submit', ev => {
     if (weights.some(w => w !== 1)) expObj.weights = weights; else delete expObj.weights;
   }
   if (expObj) { if (expPhoto) expObj.photo = expPhoto; else delete expObj.photo; }
+  if (expObj) {
+    if (xa.fx && xa.a > 0) { expObj.fxCur = xa.fx.cur; expObj.fxAmt = xa.fx.amt; expObj.fxRate = xa.fx.rate; }
+    else { delete expObj.fxCur; delete expObj.fxAmt; delete expObj.fxRate; }
+  }
   if (expObj) {
     const lit = parseFloat(String($('expLiters').value).replace(',', '.')), odo = parseInt(String($('expOdo').value).replace(/\D/g, ''), 10);
     const fuel = cat === 'Xăng dầu';
@@ -5281,23 +5492,7 @@ document.addEventListener('click', async e => {
     const s = t.stops.find(x => x.id === el.dataset.toggleStop);
     if (s) setStopDone(t, s, !s.done);
   }
-  else if (el.id === 'presetGearBtn') {
-    const existing = new Set(t.gears.map(g => g.title.toLowerCase()));
-    const added = [];
-    BIKER_GEAR_PRESET.forEach((p, idx) => {
-      if (![p.title, VI[p.title]].some(x => x && existing.has(x.toLowerCase()))) {
-        const g = {id: uid(), title: L(p.title), group: p.group, assignee: '', done: false, created: Date.now() + idx};
-        t.gears.push(g); added.push(g);
-      }
-    });
-    if (!added.length) { toast('The biker preset is already in your list'); return; }
-    render(true); toast(L('Loaded {0} biker items', added.length));
-    if (fb && t.code) {
-      const batch = fb.writeBatch(fb.db);
-      added.forEach(g => batch.set(fb.doc(fb.db, 'trips', t.code, 'gears', g.id), cleanGearDoc(g)));
-      batch.commit();
-    }
-  }
+  else if (el.id === 'presetGearBtn') openPackSheet();
   else if (el.dataset.toggleGear) {
     const g = t.gears.find(x => x.id === el.dataset.toggleGear);
     if (g) { g.done = !g.done; render(true); if (fb && t.code) fb.setDoc(fb.doc(fb.db, 'trips', t.code, 'gears', g.id), cleanGearDoc(g)); }
@@ -5458,7 +5653,7 @@ function resultText() {
     s += L('Group fund (held by {0}): collected {1}, spent {2}, balance {3}\n', nameOf(treasId, t), fmt(fundCollected), fmt(fundSpent), fmt(fundRemaining));
   }
   s += '\n';
-  t.expenses.forEach(e => s += L('• {0}: {1} (paid by {2})\n', e.desc, fmt(e.amount), nameOf(e.payer, t)));
+  t.expenses.filter(e => !e.settle).forEach(e => s += L('• {0}: {1} (paid by {2})\n', e.desc, fmt(e.amount), nameOf(e.payer, t)));
   const tr = settle(bal);
   s += L('\n⚡ Final transfers:\n') + (tr.length ? tr.map(x => L('- {0} pays {1}: {2}', nameOf(x.from, t), nameOf(x.to, t), fmt(x.amount))).join('\n') : L('Everyone is square, nobody owes anyone.'));
   if (t.code) s += L('\n\n🔗 Shared log ({0}): {1}', t.code, shareUrl(t.code));
@@ -6111,6 +6306,58 @@ document.addEventListener('click', e => {
   if (e.target.closest('#itPromptBtn')) { navigator.clipboard?.writeText(IT_PROMPT).then(() => toast('AI prompt copied. Paste it into your AI chat together with the infographic.'), () => askText(L('Copy this text:'), IT_PROMPT)); return; }
 });
 
+/* ---------- Checklist packs + bike-check reminder ---------- */
+function openPackSheet() {
+  const t = trip();
+  $('packPills').innerHTML = GEAR_PACKS.map(p => pill('checkbox', 'pack', p.id, `${esc(lang === 'vi' ? p.name[1] : p.name[0])} <small>(${p.items.length})</small>`, p.id === 'biker' && !(t.gears || []).length)).join('');
+  $('packSheet').showModal();
+}
+function addPacks(t, ids) {
+  const have = new Set(t.gears.map(g => g.title.toLowerCase())), added = [];
+  GEAR_PACKS.filter(p => ids.includes(p.id)).forEach(p => p.items.forEach((it, i) => {
+    if ([it.en, it.vi].some(x => x && have.has(x.toLowerCase()))) return;
+    const g = {id: uid(), title: packText(it), group: it.group, assignee: '', done: false, created: Date.now() + added.length};
+    have.add(packText(it).toLowerCase()); t.gears.push(g); added.push(g);
+  }));
+  if (!added.length) { toast('Everything in these packs is already on your list'); return 0; }
+  render(true); toast(L('Added {0} items', added.length));
+  if (fb && t.code) { for (let i = 0; i < added.length; i += 400) { const b = fb.writeBatch(fb.db); added.slice(i, i + 400).forEach(g => b.set(fb.doc(fb.db, 'trips', t.code, 'gears', g.id), cleanGearDoc(g))); b.commit(); } }
+  return added.length;
+}
+$('packForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const ids = [...document.querySelectorAll('#packPills input:checked')].map(i => i.value);
+  if (!ids.length) { toast('Pick at least one pack'); return; }
+  $('packSheet').close(); addPacks(trip(), ids);
+});
+const MAINT_SEEN = 'ride-ledger-maint-seen';
+function maintCheck() {
+  const t = trip(); if (!t || !t.startDate || isBlankTrip(t)) { $('maintBar')?.classList.remove('show'); return; }
+  const left = Math.round((new Date(t.startDate + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 864e5);
+  const bike = (t.gears || []).filter(g => g.group === 'bike'), undone = bike.filter(g => !g.done).length;
+  if (left < 0 || left > 3 || (bike.length && !undone)) { $('maintBar')?.classList.remove('show'); return; }
+  const key = (t.code || t.id) + '|' + today();
+  let seen = ''; try { seen = localStorage.getItem(MAINT_SEEN) || ''; } catch {}
+  if (seen === key) return;
+  try { localStorage.setItem(MAINT_SEEN, key); } catch {}
+  const title = left > 0 ? L('🔧 Bike check: {0} days to go', left) : L('🔧 Bike check before you ride today');
+  const sub = bike.length ? L('{0} items on the bike checklist are not done yet.', undone) : L('You have no bike checklist yet. Add one in one tap.');
+  let el = $('maintBar');
+  if (!el) { el = document.createElement('div'); el.id = 'maintBar'; el.className = 'crew-alert remind'; el.setAttribute('role', 'alert'); document.body.appendChild(el); }
+  el.innerHTML = `<div class="ca-title">${esc(title)}</div><div style="opacity:.85;margin-bottom:10px">${esc(sub)}</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-maint="${bike.length ? 'open' : 'add'}">${esc(bike.length ? L('Open checklist') : L('Add bike check'))}</button><button type="button" class="btn sm ghost" data-maint="close">${esc(L('Later'))}</button></div>`;
+  el.classList.add('show');
+  localNotify(title, sub, 'maint');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-maint]'); if (!b) return;
+  $('maintBar')?.classList.remove('show');
+  if (b.dataset.maint === 'add') { addPacks(trip(), ['maint']); prepSub = 'gear'; go('prep'); }
+  else if (b.dataset.maint === 'open') { prepSub = 'gear'; go('prep'); }
+});
+setInterval(maintCheck, 600000);
+setTimeout(maintCheck, 4000);
+
 /* ---------- Language switch (EN / VI) ---------- */
 const STATIC_SKIP = '#tripTitle,#syncLabel,#gaugeRouteLbl,#gaugeRouteVal,#gaugeTotalLbl,#gaugeTotal,#gaugePerLbl,#gaugePer,#amountPreview,#deleteTripBtn,' +
   '#daySheetTitle,#dayHint,#stopSheetTitle,#stopSave,#expSheetTitle,#expSave,#roomSheetTitle,#syncBody,#tripList,#memberList,#catPills,#payerPills,#splitPills,' +
@@ -6526,7 +6773,7 @@ async function makeCard(kind) {
     tiles.forEach((tl, i) => tile(P + (i % 2) * (tw + 24), y + Math.floor(i / 2) * 214, tw, 190, tl[0], tl[1], tl[2]));
     y += 3 * 214 + 30;
     const topCat = Object.entries(calc.cats).sort((a, b) => b[1] - a[1])[0];
-    const paid = {}; t.expenses.forEach(e => { if (e.payer !== FUND_ID) paid[e.payer] = (paid[e.payer] || 0) + e.amount; });
+    const paid = {}; t.expenses.forEach(e => { if (e.payer !== FUND_ID && !e.settle) paid[e.payer] = (paid[e.payer] || 0) + e.amount; });
     const topPayer = Object.entries(paid).sort((a, b) => b[1] - a[1])[0];
     const line = (yy, label, val) => {
       ctx.fillStyle = '#fff'; rr(P, yy, W - 2 * P, 100, 22); ctx.fill();
@@ -7402,7 +7649,7 @@ document.addEventListener('submit', e => {
 });
 
 /* ---------- v7.13: App Settings tab, Dark mode, Fuel threshold, Full Backup & Force Update ---------- */
-const APP_VERSION = 'v7.26.0';
+const APP_VERSION = 'v7.27.0';
 const THEME_KEY = 'ride-ledger-theme';
 const PALETTE_KEY = 'ride-ledger-palette';
 const PALETTES = {

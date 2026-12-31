@@ -49,6 +49,13 @@ await t('expense amount 0 rejected', assertFails(setDoc(P(bob,'expenses','e6'), 
 await t('uneven split: weights aligned with split allowed', assertSucceeds(setDoc(P(bob,'expenses','w1'), e({by:'bob', weights:[1, 0.5]}))));
 await t('uneven split: whole-number shares (int 2, 3) allowed', assertSucceeds(setDoc(P(bob,'expenses','w2'), e({by:'bob', weights:[2, 3]}))));
 await t('uneven split: 1.5 share allowed', assertSucceeds(setDoc(P(bob,'expenses','w3'), e({by:'bob', weights:[1.5, 1]}))));
+await t('fx: foreign currency fields allowed together', assertSucceeds(setDoc(P(bob,'expenses','fx1'), e({by:'bob', fxCur:'THB', fxAmt:120.5, fxRate:735.2}))));
+await t('fx: currency without amount/rate rejected', assertFails(setDoc(P(bob,'expenses','fx2'), e({by:'bob', fxCur:'THB'}))));
+await t('fx: amount without currency rejected', assertFails(setDoc(P(bob,'expenses','fx3'), e({by:'bob', fxAmt:5, fxRate:2}))));
+await t('fx: zero or negative rate rejected', assertFails(setDoc(P(bob,'expenses','fx4'), e({by:'bob', fxCur:'THB', fxAmt:5, fxRate:0}))));
+await t('fx: currency code too long rejected', assertFails(setDoc(P(bob,'expenses','fx5'), e({by:'bob', fxCur:'TOOLONGCODE', fxAmt:5, fxRate:2}))));
+await t('settle flag (payment between riders) allowed', assertSucceeds(setDoc(P(bob,'expenses','st1'), e({by:'bob', settle:true}))));
+await t('settle flag must be boolean', assertFails(setDoc(P(bob,'expenses','st2'), e({by:'bob', settle:'yes'}))));
 await t('uneven split: length mismatch rejected', assertFails(setDoc(P(bob,'expenses','w4'), e({weights:[1]}))));
 await t('uneven split: share outside allowed set rejected', assertFails(setDoc(P(bob,'expenses','w5'), e({weights:[1, 7]}))));
 await t('uneven split: zero or negative share rejected', assertFails(setDoc(P(bob,'expenses','w6'), e({weights:[0, 1]}))));

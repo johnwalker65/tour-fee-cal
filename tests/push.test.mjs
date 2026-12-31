@@ -248,3 +248,34 @@ test('reminders: a reminder more than 10 minutes late is discarded, not sent', a
   assert.equal(ph.received.length, 0); assert.equal(await env.PUSH_KV.get('rm:ABCD2345'), null);
   ph.server.close();
 });
+
+/* ---- Vietcombank exchange rates ---- */
+import {onRequestGet as fxGet, parseVcb} from '../functions/api/fx.js';
+const XML = `<!--x--><ExrateList><DateTime>12/31/2026 9:30:50 AM</DateTime>
+<Exrate CurrencyCode="USD" CurrencyName="US DOLLAR    " Buy="25,100.00" Transfer="25,130.00" Sell="25,450.00" />
+<Exrate CurrencyCode="THB" CurrencyName="THAI BAHT" Buy="-" Transfer="700.5" Sell="740.25" />
+<Exrate CurrencyCode="XXX" Buy="-" Transfer="-" Sell="-" /><Exrate CurrencyCode="bad!" Sell="5" /></ExrateList>`;
+
+test('fx: parses the Vietcombank feed (commas, dashes, bad rows)', () => {
+  const r = parseVcb(XML);
+  assert.equal(r.updated, '12/31/2026 9:30:50 AM');
+  assert.deepEqual(Object.keys(r.rates).sort(), ['THB', 'USD']);
+  assert.equal(r.rates.USD.sell, 25450); assert.equal(r.rates.USD.buy, 25100);
+  assert.equal(r.rates.THB.buy, null); assert.equal(r.rates.THB.sell, 740.25);
+});
+
+test('fx: endpoint returns rates, 502 when the bank is down', async () => {
+  const real = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => new Response(XML, {status: 200});
+    let r = await fxGet({request: new Request(ORIGIN + '/api/fx'), env: {}});
+    assert.equal(r.status, 200); const j = await r.json();
+    assert.equal(j.source, 'Vietcombank'); assert.equal(j.rates.USD.sell, 25450);
+    globalThis.fetch = async () => new Response('nope', {status: 500});
+    r = await fxGet({request: new Request(ORIGIN + '/api/fx'), env: {}});
+    assert.equal(r.status, 502);
+    globalThis.fetch = async () => new Response('<html>blocked</html>', {status: 200});
+    r = await fxGet({request: new Request(ORIGIN + '/api/fx'), env: {}});
+    assert.equal(r.status, 502);
+  } finally { globalThis.fetch = real; }
+});
