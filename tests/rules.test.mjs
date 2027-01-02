@@ -26,6 +26,10 @@ await t('member without by allowed (old clients)', assertSucceeds(setDoc(P(bob,'
 await t('member + by 128 chars allowed', assertSucceeds(setDoc(P(bob,'members','m3'), m({by:'x'.repeat(128)}))));
 await t('member + by 129 chars rejected', assertFails(setDoc(P(bob,'members','m4'), m({by:'x'.repeat(129)}))));
 await t('member + by number rejected', assertFails(setDoc(P(bob,'members','m5'), m({by:123}))));
+await t('member payVia (settles through another member) allowed', assertSucceeds(setDoc(P(bob,'members','pv1'), m({by:'bob', payVia:'m1'}))));
+await t('member payVia must be a string', assertFails(setDoc(P(bob,'members','pv2'), m({by:'bob', payVia:5}))));
+await t('member payVia empty string rejected', assertFails(setDoc(P(bob,'members','pv3'), m({by:'bob', payVia:''}))));
+await t('member payVia over 40 chars rejected', assertFails(setDoc(P(bob,'members','pv4'), m({by:'bob', payVia:'x'.repeat(41)}))));
 await t('member + unknown field rejected', assertFails(setDoc(P(bob,'members','m6'), m({evil:1}))));
 await t('non-owner cannot set crew role', assertFails(setDoc(P(bob,'members','m7'), m({role:'Lead'}))));
 await t('owner can set crew role', assertSucceeds(setDoc(P(owner,'members','m8'), m({role:'Lead', pos:1, by:'owner'}))));

@@ -294,7 +294,7 @@
     font-family:"Barlow Condensed",sans-serif;font-size:13px;font-weight:700;letter-spacing:.03em;
     padding:0 8px;border-radius:999px;background:#FFF1E2;color:var(--accent);
   }
-  .role-tag.lead{background:var(--brand);color:#fff}
+  .role-tag.lead{background:#B8430C;background:color-mix(in srgb,var(--brand) 76%,#000);color:#fff}
   .role-tag.sweep{background:#FEE4E2;color:var(--danger)}
   .role-tag.fund{background:#FEF3C7;color:#92400E}
   .role-tag.tech{background:#E8F3FA;color:var(--sky)}
@@ -509,7 +509,7 @@
   .transfer .amt{font-size:21px;font-weight:700;color:var(--accent);white-space:nowrap;font-variant-numeric:tabular-nums}
   .ok{
     background:#E7F6EC;border:1px solid #BFE5CB;
-    color:var(--ok);padding:12px 14px;border-radius:12px;font-weight:600;
+    color:#0E6A2F;padding:12px 14px;border-radius:12px;font-weight:600;
   }
 
   .room-box{
@@ -1533,6 +1533,15 @@
         <div class="pills" id="memSeatPills"></div>
         <div class="hint" id="memSeatHint" style="margin-top:6px" hidden></div>
       </div>
+      <div class="field" id="memMergeField" hidden>
+        <label class="pill"><input type="checkbox" id="memMerge"><span>Merge money with the rider</span></label>
+        <div class="hint" style="margin-top:6px">Their costs and payments are added to the rider's, so the two of you get one transfer when settling up.</div>
+      </div>
+      <div class="field" id="memPayField">
+        <span class="field-label">Pays for others when settling up</span>
+        <div class="pills" id="memPayPills"></div>
+        <div class="hint" style="margin-top:6px">Tick the people this rider settles for. Their balance is added to this rider's, so only this rider sends or receives the money.</div>
+      </div>
       <div class="field">
         <label for="memEditBike">Bike model & plate</label>
         <input class="input" id="memEditBike" maxlength="80" placeholder="e.g. CB500X - 59A3-123.45" autocomplete="off">
@@ -1767,6 +1776,13 @@ var qrcode=(function(){var P=function(x,w){var g=236,l=17,n=x,s=O[w],t=null,r=0,
 const LANG_KEY = 'ride-ledger-lang';
 const DEFAULT_TRIP = 'Nomad Republic';
 const VI = {
+"Merge money with the rider": "Gộp thu chi với người lái",
+"Their costs and payments are added to the rider's, so the two of you get one transfer when settling up.": "Khoản chi và khoản đã trả của người này được cộng vào người lái, nên hai người chỉ có một khoản chuyển khi chốt sổ.",
+"Pays for others when settling up": "Trả dùm người khác khi chốt sổ",
+"Tick the people this rider settles for. Their balance is added to this rider's, so only this rider sends or receives the money.": "Tick những người mà người này thanh toán thay. Số dư của họ được cộng vào người này, nên chỉ người này chuyển hoặc nhận tiền.",
+"now via {0}": "đang qua {0}",
+"settles through {0}": "thanh toán qua {0}",
+"also settles for {0}": "thanh toán dùm {0}",
 "Fill up here: next leg is {0} km": "Nên đổ xăng ở đây: chặng tới dài {0} km",
 "This leg is {0} km. Check your fuel first.": "Chặng này dài {0} km. Kiểm tra xăng trước khi đi.",
 "Your bike: tank and consumption": "Xe của mày: bình xăng và mức tiêu hao",
@@ -3046,6 +3062,7 @@ function cleanMemberDoc(m) {
     phone: String(m.phone || '').trim().slice(0, 24),
     fundPaid: Math.max(0, Math.min(10000000000, Math.round(Number(m.fundPaid) || 0))),
     ...(m.pillionOf ? {pillionOf: String(m.pillionOf).slice(0, 40)} : {}),
+    ...(m.payVia ? {payVia: String(m.payVia).slice(0, 40)} : {}),
     ...(m.by ? {by: String(m.by).slice(0, 128)} : {}),
     ...(isBank(m.bank) ? {bank: m.bank} : {}),
     ...(isAvatar(m.avatar) ? {avatar: m.avatar} : {}),
@@ -3639,6 +3656,33 @@ function compute(t) {
   return {bal, total, cats, fundCollected, fundSpent, fundRemaining, treasId, budgetTotal, budgetCats};
 }
 
+/* Settling through someone: a member can hand their money over to another member (payVia), e.g. a pillion with the rider,
+   or a friend who pays for others. Balances stay per person; only the final transfers are computed per group. */
+function payRootOf(m, t = trip()) {
+  let cur = m, hops = 0;
+  const seen = new Set([m.id]);
+  while (cur && cur.payVia && hops++ < 8) {
+    const nx = t.members.find(x => x.id === cur.payVia);
+    if (!nx || seen.has(nx.id)) break;
+    seen.add(nx.id); cur = nx;
+  }
+  return cur ? cur.id : m.id;
+}
+const payFollowers = (rootId, t = trip()) => t.members.filter(m => m.id !== rootId && payRootOf(m, t) === rootId);
+function groupBal(t, bal) {
+  const out = {};
+  t.members.forEach(m => {
+    const b = bal[m.id]; if (!b) return;
+    const r = payRootOf(m, t); (out[r] ||= {paid: 0, share: 0});
+    out[r].paid += b.paid; out[r].share += b.share;
+  });
+  return out;
+}
+const settleFor = (t, bal) => settle(groupBal(t, bal));
+function xName(id, t = trip()) {
+  const f = payFollowers(id, t);
+  return nameOf(id, t) + (f.length ? ` (+${f.map(m => m.name).join(', ')})` : '');
+}
 function settle(bal) {
   const debt = [], cred = [];
   Object.entries(bal).forEach(([id, b]) => {
@@ -4435,7 +4479,7 @@ function fuelCardHtml(t) {
 function renderSummaryView(t, calc) {
   const {bal, total, cats, fundCollected, fundSpent, fundRemaining, treasId, budgetTotal} = calc;
   const n = t.members.length;
-  const tr = settle(bal);
+  const tr = settleFor(t, bal);
   const catEntries = Object.entries(cats).sort((a, b) => b[1] - a[1]);
   const hasFund = fundCollected > 0 || fundSpent > 0;
 
@@ -4484,6 +4528,9 @@ function renderSummaryView(t, calc) {
       if (b.fundPaid > 0) detailParts.push(L('fund {0}', fmt(b.fundPaid)));
       if (b.directPaid > 0) detailParts.push(L('paid directly {0}', fmt(b.directPaid)));
       if (isTreas && fundRemaining !== 0) detailParts.push(fundRemaining > 0 ? L('holding surplus fund {0}', fmt(fundRemaining)) : L('covering fund deficit {0}', fmt(-fundRemaining)));
+      const root = payRootOf(m, t), fol = payFollowers(m.id, t);
+      if (root !== m.id) detailParts.push(L('settles through {0}', nameOf(root, t)));
+      if (fol.length) detailParts.push(L('also settles for {0}', fol.map(x => x.name).join(', ')));
       if (!detailParts.length) detailParts.push(L('nothing paid'));
       return `<div class="person"><div class="person-top"><span>${esc(m.name)}</span>
         <span class="${d > 0.5 ? 'pos' : d < -0.5 ? 'neg' : 'muted'}">${d > 0.5 ? '+' + fmt(d) + ' ' + L('(gets back)') : d < -0.5 ? '-' + fmt(-d) + ' ' + L('(owes)') : L('even')}</span></div>
@@ -4608,11 +4655,11 @@ function dayCardHtml(t) {
   if (!days.includes(dayPick)) dayPick = days[0];
   let body = '';
   if (dayOpen) {
-    const {bal, spent} = dayBalances(t, dayPick), tr = settle(bal);
+    const {bal, spent} = dayBalances(t, dayPick), tr = settleFor(t, bal);
     body = `<label class="field-label" for="dayPick">${esc(L('Day'))}</label>
       <select class="input" id="dayPick">${days.map(d => `<option value="${esc(d)}" ${d === dayPick ? 'selected' : ''}>${esc(dayLabel(d))}</option>`).join('')}</select>
       <div class="muted" style="margin:8px 0">${esc(L('Spent this day: {0}', fmt(spent)))}</div>
-      ${tr.length ? tr.map(x => `<div class="transfer-wrap"><div class="transfer"><span><b>${esc(nameOf(x.from, t))}</b><span class="verb">${L('pays')}</span><b>${esc(nameOf(x.to, t))}</b></span>
+      ${tr.length ? tr.map(x => `<div class="transfer-wrap"><div class="transfer"><span><b>${esc(xName(x.from, t))}</b><span class="verb">${L('pays')}</span><b>${esc(xName(x.to, t))}</b></span>
         <span class="transfer-right"><span class="amt">${fmt(Math.round(x.amount))}</span><button type="button" class="paid-btn" data-day-pay="${esc(x.from)}|${esc(x.to)}|${Math.round(x.amount)}">${esc(L('Mark as paid'))}</button></span></div></div>`).join('')
         : `<div class="ok">${esc(L('This day is square.'))}</div>`}
       <div class="stack" style="margin-top:10px"><button class="btn ghost block" type="button" id="dayShareBtn">${esc(L('Share this day'))}</button></div>`;
@@ -4621,9 +4668,9 @@ function dayCardHtml(t) {
     <div class="hint" style="margin:6px 0">${esc(L('Not required. Use it on days you want to square up early. Payments you mark here are subtracted from the final transfers. Costs paid from the group fund are left out.'))}</div>${body}</details>`;
 }
 function dayShareText(t) {
-  const {bal, spent} = dayBalances(t, dayPick), tr = settle(bal);
+  const {bal, spent} = dayBalances(t, dayPick), tr = settleFor(t, bal);
   let s = L('🏍️ {0}: settle up for {1}\n', t.name, dayLabel(dayPick)) + L('Spent this day: {0}', fmt(spent)) + '\n';
-  s += tr.length ? tr.map(x => `• ${nameOf(x.from, t)} → ${nameOf(x.to, t)}: ${fmt(Math.round(x.amount))}`).join('\n') : L('This day is square.');
+  s += tr.length ? tr.map(x => `• ${xName(x.from, t)} → ${xName(x.to, t)}: ${fmt(Math.round(x.amount))}`).join('\n') : L('This day is square.');
   return s;
 }
 function payDayTransfer(t, from, to, amount) {
@@ -5182,8 +5229,25 @@ function openMemberSheet(id) {
   [...document.querySelectorAll('#memSeatPills input')].forEach((inp, i) => { if (!seat.list[i].ok) inp.disabled = true; });
   $('memSeatHint').hidden = !seat.iHavePillion;
   $('memSeatHint').textContent = L('This rider has a pillion, so they must ride their own bike.');
+  fillPayFields(t, m);
   $('memberSheet').showModal();
 }
+function fillPayFields(t, m) {
+  const others = t.members.filter(x => x.id !== m.id);
+  // Someone in my own "settles through" chain cannot also hand their money to me (it would loop)
+  const chain = new Set(); let cur = m, hops = 0; while (cur && cur.payVia && hops++ < 8) { const nx = t.members.find(x => x.id === cur.payVia); if (!nx || chain.has(nx.id)) break; chain.add(nx.id); cur = nx; }
+  $('memPayField').hidden = !others.length;
+  $('memPayPills').innerHTML = others.map(o => pill('checkbox', 'memPay', o.id, esc(o.name) + (o.payVia && o.payVia !== m.id && t.members.some(z => z.id === o.payVia) ? ` <small>(${esc(L('now via {0}', nameOf(o.payVia, t)))})</small>` : ''), o.payVia === m.id)).join('');
+  [...document.querySelectorAll('#memPayPills input')].forEach(i => { if (chain.has(i.value)) i.disabled = true; });
+  const rider = riderOf(m, t);
+  $('memMerge').checked = !!(rider && m.payVia === rider.id);
+  syncMergeVisibility();
+}
+function syncMergeVisibility() {
+  const seat = document.querySelector('#memSeatPills input:checked')?.value || '';
+  $('memMergeField').hidden = !seat;
+}
+document.addEventListener('change', e => { if (e.target.name === 'memSeat') syncMergeVisibility(); });
 
 $('memEditBike').addEventListener('input', () => {
   const first = document.querySelector('#memSeatPills label:first-child span');
@@ -5207,14 +5271,25 @@ $('memberEditForm').addEventListener('submit', ev => {
   m.bank = bankBin ? bankBin + ':' + bankAcct : '';
   const seatVal = document.querySelector('#memSeatPills input:checked')?.value || '';
   const seatRider = seatVal ? t.members.find(x => x.id === seatVal) : null;
+  const oldSeat = m.pillionOf;
   m.pillionOf = seatRider && seatRider.id !== m.id && !riderOf(seatRider, t) && !pillionsOf(m.id, t).length
     && !pillionsOf(seatVal, t).some(p => p.id !== m.id) ? seatVal : '';
+  // Money: merge with the rider (pillions) and who this member settles for
+  const changedMembers = [];
+  if (m.pillionOf && $('memMerge').checked) m.payVia = m.pillionOf;
+  else if (m.payVia && (m.payVia === oldSeat || m.payVia === m.pillionOf) && (!m.pillionOf || !$('memMerge').checked)) delete m.payVia;
+  document.querySelectorAll('#memPayPills input:not(:disabled)').forEach(i => {
+    const o = t.members.find(x => x.id === i.value); if (!o) return;
+    if (i.checked && o.payVia !== m.id) { o.payVia = m.id; changedMembers.push(o); }
+    else if (!i.checked && o.payVia === m.id) { delete o.payVia; changedMembers.push(o); }
+  });
+  if (m.payVia === m.id) delete m.payVia;
   if (canEditRoute(t) && m.role === 'Thủ quỹ' && !t.treasurerId) {
     t.treasurerId = m.id;
     if (fb && t.code) pushTripMeta(t);
   }
   $('memberSheet').close(); render(true); toast('Rider profile saved');
-  if (fb && t.code) fb.setDoc(fb.doc(fb.db, 'trips', t.code, 'members', m.id), cleanMemberDoc(m));
+  if (fb && t.code) { fb.setDoc(fb.doc(fb.db, 'trips', t.code, 'members', m.id), cleanMemberDoc(m)); changedMembers.forEach(o => fb.setDoc(fb.doc(fb.db, 'trips', t.code, 'members', o.id), cleanMemberDoc(o))); }
 });
 
 $('memDeleteBtn').addEventListener('click', () => {
@@ -5230,7 +5305,7 @@ function deleteMember(m) {
   const used = t.expenses.some(ex => ex.payer === m || (ex.split || []).includes(m));
   if (!askOk(used ? L('{0} is in existing expenses. Removing them also deletes the expenses they paid and re-splits the rest. Continue?', nameOf(m, t)) : L('Remove {0} from the crew?', nameOf(m, t)))) return;
   const removedExpIds = [], updatedExps = [], updatedRooms = [], updatedGears = [], updatedMembers = [];
-  t.members.forEach(x => { if (x.pillionOf === m) { x.pillionOf = ''; updatedMembers.push(x); } });
+  t.members.forEach(x => { let ch = false; if (x.pillionOf === m) { x.pillionOf = ''; ch = true; } if (x.payVia === m) { delete x.payVia; ch = true; } if (ch) updatedMembers.push(x); });
   t.expenses = t.expenses.filter(ex => {
     if (ex.payer === m) { removedExpIds.push(ex.id); return false; }
     return true;
@@ -5798,8 +5873,8 @@ function resultText() {
   }
   s += '\n';
   t.expenses.filter(e => !e.settle).forEach(e => s += L('• {0}: {1} (paid by {2})\n', e.desc, fmt(e.amount), nameOf(e.payer, t)));
-  const tr = settle(bal);
-  s += L('\n⚡ Final transfers:\n') + (tr.length ? tr.map(x => L('- {0} pays {1}: {2}', nameOf(x.from, t), nameOf(x.to, t), fmt(x.amount))).join('\n') : L('Everyone is square, nobody owes anyone.'));
+  const tr = settleFor(t, bal);
+  s += L('\n⚡ Final transfers:\n') + (tr.length ? tr.map(x => L('- {0} pays {1}: {2}', xName(x.from, t), xName(x.to, t), fmt(x.amount))).join('\n') : L('Everyone is square, nobody owes anyone.'));
   if (t.code) s += L('\n\n🔗 Shared log ({0}): {1}', t.code, shareUrl(t.code));
   return s;
 }
@@ -6663,7 +6738,7 @@ function qrUrl(bi, amount, tripName) {
 function transferHtml(x, t) {
   const to = t.members.find(m => m.id === x.to), bi = to && bankInfo(to.bank), key = x.from + '>' + x.to, open = qrOpen.has(key);
   const paid = isTransferPaid(x, t), sKey = settlementKey(x.from, x.to);
-  return `<div class="transfer-wrap ${paid ? 'paid' : ''}"><div class="transfer"><span><b>${esc(nameOf(x.from, t))}</b><span class="verb">${L('pays')}</span><b>${esc(nameOf(x.to, t))}</b></span>
+  return `<div class="transfer-wrap ${paid ? 'paid' : ''}"><div class="transfer"><span><b>${esc(xName(x.from, t))}</b><span class="verb">${L('pays')}</span><b>${esc(xName(x.to, t))}</b></span>
     <span class="transfer-right"><span class="amt">${fmt(x.amount)}</span><button type="button" class="paid-btn ${paid ? 'on' : ''}" data-paid="${esc(sKey)}" data-paid-amt="${Math.round(x.amount)}">${paid ? '✓ ' + esc(L('Paid')) : esc(L('Mark paid'))}</button>${bi ? `<button type="button" class="btn sm ghost" data-qr="${esc(key)}" aria-expanded="${open}">QR</button>` : ''}</span></div>
     ${bi && open ? `<div class="qr-panel"><img src="${esc(qrUrl(bi, x.amount, t.name))}" alt="VietQR ${esc(nameOf(x.to, t))}" width="270" height="270">
       <div class="qr-meta">${L('Scan with your banking app')}<br>${esc(bi.name)} · <span class="qr-acct">${esc(bi.acc)}</span>
@@ -6846,7 +6921,7 @@ async function makeCard(kind) {
   try { await document.fonts.ready; } catch {}
   const logo = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = 'icons/logo-emblem.png'; });
   const W = 1080, P = 64, HEAD = 400, FOOT = 150;
-  const tr = kind === 'settle' ? settle(calc.bal) : [];
+  const tr = kind === 'settle' ? settleFor(t, calc.bal) : [];
   const recapExtra = [];
   if (kind !== 'settle') {
     const fst = fuelStats(t), fkm = fst.reduce((a, x) => a + x.km, 0), fl = fst.reduce((a, x) => a + x.liters, 0);
@@ -6898,7 +6973,7 @@ async function makeCard(kind) {
       ctx.fillStyle = '#fff'; rr(P, ry, W - 2 * P, 92, 22); ctx.fill();
       ctx.fillStyle = '#EE6A1C'; ctx.fillRect(P, ry + 14, 8, 64);
       ctx.font = font(600, 38); ctx.fillStyle = '#1B1830';
-      ctx.fillText(fit(nameOf(x.from, t) + '  →  ' + nameOf(x.to, t), W - 2 * P - 330), P + 30, ry + 60);
+      ctx.fillText(fit(xName(x.from, t) + '  →  ' + xName(x.to, t), W - 2 * P - 330), P + 30, ry + 60);
       ctx.textAlign = 'right'; ctx.font = font(700, 44); ctx.fillStyle = '#B8430C'; ctx.fillText(fmt(x.amount), W - P - 26, ry + 62); ctx.textAlign = 'left';
     });
     if (more > 0) { ctx.fillStyle = '#6A6378'; ctx.font = font(500, 32); ctx.fillText(L('+ {0} more transfers', more), P, y + shown.length * 108 + 40); }
@@ -7095,7 +7170,7 @@ document.addEventListener('click', e => {
 function buildCsv(t) {
   const q = v => { v = String(v ?? ''); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   const row = a => a.map(q).join(',');
-  const c = compute(t), tr = settle(c.bal);
+  const c = compute(t), tr = settleFor(t, c.bal);
   const L2 = [];
   L2.push(row([L('Trip'), t.name, t.startDate || '']));
   L2.push('');
@@ -7119,7 +7194,7 @@ function buildCsv(t) {
   crewOrder(t).forEach(m => { const b = c.bal[m.id]; if (b) L2.push(row([m.name, Math.round(b.paid), Math.round(b.share), Math.round(b.paid - b.share)])); });
   L2.push('');
   L2.push(row([L('Final transfers'), '', L('Amount')]));
-  tr.forEach(x => L2.push(row([nameOf(x.from, t) + ' -> ' + nameOf(x.to, t), '', Math.round(x.amount)])));
+  tr.forEach(x => L2.push(row([xName(x.from, t) + ' -> ' + xName(x.to, t), '', Math.round(x.amount)])));
   return '\ufeff' + L2.join('\r\n') + '\r\n';
 }
 function exportCsv() {
@@ -7792,7 +7867,7 @@ document.addEventListener('submit', e => {
 });
 
 /* ---------- v7.13: App Settings tab, Dark mode, Fuel threshold, Full Backup & Force Update ---------- */
-const APP_VERSION = 'v7.28.0';
+const APP_VERSION = 'v7.29.0';
 const THEME_KEY = 'ride-ledger-theme';
 const PALETTE_KEY = 'ride-ledger-palette';
 const PALETTES = {
